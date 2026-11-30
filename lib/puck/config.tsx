@@ -2,7 +2,7 @@ import Image from 'next/image';
 import type {Config, Data} from '@puckeditor/core';
 import type {SiteContent} from '@/lib/site-content';
 import type {Category} from '@/lib/sandbox-data';
-import FramedPhoto,{isFramed} from '@/app/framed-photo';
+import Pic from '@/app/pic';
 
 // Business details, the treatment catalogue and anything else Emma edits as a
 // record rather than as a block reach the blocks through Puck metadata. They are
@@ -30,7 +30,7 @@ export function entryPrice(cat:Category):string{
 // so they are never used here: no card photo means the brand panel instead.
 export function cardPhoto(cat:Category):{src:string;pos:number;x:number;zoom?:number}|null{
   if(cat.cardImage)return {src:cat.cardImage,pos:cat.cardImagePos??50,x:cat.cardImageX??50,zoom:cat.cardImageZoom};
-  if(cat.image)return {src:cat.image,pos:cat.imagePos??50,x:50};
+  if(cat.image)return {src:cat.image,pos:cat.imagePos??50,x:cat.imageX??50,zoom:cat.imageZoom};
   return null;
 }
 
@@ -103,10 +103,9 @@ export const config:Config<Blocks>={
         const treatments=liveCats(c).reduce((n,x)=>n+x.services.length,0);
         const desk=image||mobileImage, phone=mobileImage||image;
         return <section className="lux-hero">
-          {desk&&<picture>
-            {phone!==desk&&<source media="(max-width: 760px)" srcSet={phone}/>}
-            <img className="lux-hero-img" src={desk} alt={`${c.businessName} treatment room`}/>
-          </picture>}
+          {desk&&(phone!==desk
+            ? <><span className="only-desk"><Pic className="lux-hero-img" src={desk} alt={`${c.businessName} treatment room`}/></span><span className="only-phone"><Pic className="lux-hero-img" src={phone} alt={`${c.businessName} treatment room`}/></span></>
+            : <Pic className="lux-hero-img" src={desk} alt={`${c.businessName} treatment room`}/>)}
           <div className="lux-hero-shade" aria-hidden="true"/>
           <div className="lux-hero-body">
             {has(eyebrow)&&<p className="lux-label lux-label-light">{eyebrow}</p>}
@@ -168,9 +167,7 @@ export const config:Config<Blocks>={
                 const price=entryPrice(cat);
                 return <a className="lux-card" href="/services" key={cat.name}>
                   {photo
-                    ? isFramed(photo.zoom)
-                      ? <span className="lux-card-img lux-card-framed"><FramedPhoto src={photo.src} x={photo.x} y={photo.pos} zoom={photo.zoom}/></span>
-                      : <img className="lux-card-img" src={photo.src} alt="" style={{objectPosition:`${photo.x}% ${photo.pos}%`}}/>
+                    ? <Pic className="lux-card-img" src={photo.src} frame={{x:photo.x,y:photo.pos,z:photo.zoom}}/>
                     : <span className="lux-card-img lux-card-blank"><Lotus size={84}/></span>}
                   <span className="lux-card-body">
                     {price&&<span className="lux-label">{price}</span>}
@@ -201,7 +198,7 @@ export const config:Config<Blocks>={
         const live=(steps||[]).filter(s=>has(s.title));
         if(!live.length)return <></>;
         return <section className="lux-split lux-split-dark" id="how">
-          {image&&<div className="lux-split-photo"><img src={image} alt=""/></div>}
+          {image&&<div className="lux-split-photo"><Pic src={image}/></div>}
           <div className="lux-split-text">
             {has(eyebrow)&&<p className="lux-label lux-label-light">{eyebrow}</p>}
             <h2 className="lux-h2">{heading}</h2>
@@ -260,7 +257,7 @@ export const config:Config<Blocks>={
       render:({eyebrow,heading,intro,image,puck})=>{
         const c=site(puck);
         return <section className="lux-split lux-split-sand lux-split-flip" id="find">
-          {image&&<div className="lux-split-photo"><img src={image} alt=""/></div>}
+          {image&&<div className="lux-split-photo"><Pic src={image}/></div>}
           <div className="lux-split-text">
             {has(eyebrow)&&<p className="lux-label">{eyebrow}</p>}
             <h2 className="lux-h2">{heading}</h2>
@@ -291,7 +288,7 @@ export const config:Config<Blocks>={
       render:({eyebrow,heading,intro,ctaLabel,image,puck})=>{
         const loyal=loyaltyLine(site(puck));
         return <section className="lux-band">
-          {image&&<img className="lux-band-img" src={image} alt=""/>}
+          {image&&<Pic className="lux-band-img" src={image}/>}
           <div className="lux-band-shade" aria-hidden="true"/>
           <div className="lux-band-body">
             {has(eyebrow)&&<p className="lux-label lux-label-light">{eyebrow}</p>}

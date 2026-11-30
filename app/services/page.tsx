@@ -6,7 +6,7 @@ import type { Service } from '@/lib/sandbox-data';
 import SiteHeader from '../site-header';
 import SiteFooter from '../site-footer';
 import PageHero from '../page-hero';
-import FramedPhoto,{isFramed} from '../framed-photo';
+import Pic from '../pic';
 
 // Fallback photos by category name (used only when no photo has been uploaded).
 const images:Record<string,string>={Massage:'/images/room-forest.jpeg','Facials & advanced skin':'/images/lymphflo.png','Lycon waxing':'/images/wax-underarm.jpg','Eyes & lashes':'/images/emma.jpeg',Cryotherapy:'/images/room-shelf.jpeg','Holistic treatments':'/images/room-forest.jpeg'};
@@ -19,16 +19,19 @@ export default function Services(){
   const category=content.categories.find(c=>c.name===active)??content.categories[0];
   if(!category) return null;
   const photoFor=(s:Service)=>s.image||category.image||images[category.name]||'/images/room-forest.jpeg';
-  const posFor=(s:Service)=>`center ${s.imagePos??category.imagePos??50}%`;
+  // A treatment's own photo uses its own framing; the category photo uses the category's.
+  const frameFor=(s:Service)=>s.image?{x:s.imageX,y:s.imagePos,z:s.imageZoom}:category.image?{x:category.imageX,y:category.imagePos,z:category.imageZoom}:{};
   return <main className="treatments-app site-lux"><SiteHeader content={content} overlay/>
     <PageHero image={content.servicesHeroImage} label={content.homeMenuEyebrow||'Treatment menu'} title={content.servicesTitle||'Treatments'} alt={`${content.businessName} treatment`}/>
     <nav className="treatment-tabs" aria-label="Treatment categories">{content.categories.map(c=><button key={c.name} className={category.name===c.name?'active':''} onClick={()=>setActive(c.name)}>{c.name}</button>)}</nav>
     <section className="catalogue-list" aria-live="polite">
-      {category.banner&&isFramed(category.bannerZoom)
-        ? <div className="catalogue-intro has-banner is-framed"><FramedPhoto src={category.banner} x={category.bannerX} y={category.bannerPos} zoom={category.bannerZoom}/><span className="banner-shade" aria-hidden="true"/><h2>{category.name}</h2><p>{category.short}</p></div>
-        : <div className={category.banner?'catalogue-intro has-banner':'catalogue-intro'} style={category.banner?{backgroundImage:`linear-gradient(to bottom,rgba(4,32,34,.1) 0%,rgba(4,32,34,.22) 45%,rgba(4,32,34,.72) 100%),url('${category.banner}')`,backgroundPosition:`${category.bannerX??50}% ${category.bannerPos??50}%`}:undefined}><h2>{category.name}</h2><p>{category.short}</p></div>}
+      {category.banner
+        ? <div className="catalogue-intro has-banner is-framed">
+            <Pic className="banner-pic" src={category.banner} frame={{x:category.bannerX,y:category.bannerPos,z:category.bannerZoom,m:{x:category.bannerXM,y:category.bannerPosM,z:category.bannerZoomM}}}/>
+            <span className="banner-shade" aria-hidden="true"/><h2>{category.name}</h2><p>{category.short}</p></div>
+        : <div className="catalogue-intro"><h2>{category.name}</h2><p>{category.short}</p></div>}
       {category.services.map((service)=><button className="luxury-treatment-card" onClick={()=>setSelected(service)} key={service.name}>
-        <span className="treatment-photo" style={{backgroundImage:`url('${photoFor(service)}')`,backgroundPosition:posFor(service)}}/>
+        <span className="treatment-photo"><Pic src={photoFor(service)} frame={frameFor(service)}/></span>
         <span className="treatment-copy"><strong>{service.name}</strong>{service.description&&<span className="card-desc">{service.description}</span>}<span className="duration"><i>◷</i> {service.duration}</span><span className="price">{service.price}</span></span><span className="chevron">›</span>
       </button>)}
     </section>
@@ -37,7 +40,7 @@ export default function Services(){
     {selected&&<div className="treatment-detail" role="dialog" aria-modal="true" onClick={()=>setSelected(null)}>
       <div className="detail-sheet" onClick={e=>e.stopPropagation()}>
         <button className="detail-close" aria-label="Close" onClick={()=>setSelected(null)}>×</button>
-        <div className="detail-photo" style={{backgroundImage:`url('${photoFor(selected)}')`,backgroundPosition:posFor(selected)}}/>
+        <div className="detail-photo"><Pic src={photoFor(selected)} frame={frameFor(selected)}/></div>
         <div className="detail-body">
           <p className="detail-cat">{category.name}</p>
           <h2>{selected.name}</h2>

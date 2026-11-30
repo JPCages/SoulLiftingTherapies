@@ -1,11 +1,13 @@
-export type Service={name:string;price:string;duration:string;description?:string;note?:string;image?:string;imagePos?:number;
+export type Service={name:string;price:string;duration:string;description?:string;note?:string;image?:string;imagePos?:number;imageX?:number;imageZoom?:number;
   // Hidden treatments stay in the portal but are left off every public page.
-  hidden?:boolean}; export type Category={name:string;short:string;services:Service[];image?:string;imagePos?:number;banner?:string;bannerPos?:number;
+  hidden?:boolean}; export type Category={name:string;short:string;services:Service[];image?:string;imagePos?:number;imageX?:number;imageZoom?:number;banner?:string;bannerPos?:number;
   // Portrait photo for this category's card on the homepage. Banners are wide header
   // graphics and crop badly in a tall card, so they are never used there.
   cardImage?:string;cardImagePos?:number;
   // Framing: left/right position (0-100) and zoom (0 = whole photo, 100/unset = fill).
-  bannerX?:number;bannerZoom?:number;cardImageX?:number;cardImageZoom?:number};
+  bannerX?:number;bannerZoom?:number;cardImageX?:number;cardImageZoom?:number;
+  // Banner framing on phones, where the banner is a taller shape. Unset -> same as computers.
+  bannerPosM?:number;bannerXM?:number;bannerZoomM?:number};
 const make=(list:string[][])=>list.map(([name,price,duration,description,note])=>({name,price,duration,description,note}));
 export const categories:Category[]=[
  {name:'Massage',short:'Unwind, restore and reset.',services:make([['Aromatherapy full body massage','£50','1 hour'],['Aromatherapy back massage','£40','30 minutes'],['Deep tissue full body massage','£50','1 hour'],['Deep tissue back massage','£40','30 minutes'],['90 minute deluxe full body massage','£70','1 hour 30 minutes'],['Back scrub & hot oil massage','£42','40 minutes'],['Scalp massage','£20','20 minutes'],['Hand & arm massage','£30','25 minutes'],['Reiki','£50','1 hour']])},

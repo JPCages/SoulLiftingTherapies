@@ -1400,3 +1400,33 @@ body:has(.site-lux){background:var(--lux-ivory)}
 .review-ed{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:14px 0;border-top:1px solid #e9e1d3}
 .review-ed textarea,.review-ed input{width:100%;padding:8px 10px;border:1px solid #cdc2b2;border-radius:10px;font:inherit}
 .review-ed .review-btns{display:flex;flex-direction:column;gap:6px}
+/* Banner layers: one for computers, one for phones (each can be framed separately). */
+.catalogue-intro.is-framed .banner-cover{position:absolute;inset:0;z-index:-2;background-size:cover;background-repeat:no-repeat}
+.catalogue-intro .on-phone{display:none}
+@media(max-width:760px){.catalogue-intro .on-desk{display:none}.catalogue-intro .on-phone{display:block}}
+.img-device{display:inline-flex;gap:4px;margin:2px 0 4px}
+.img-device button{border:1px solid #cdd8d2;background:#fff;border-radius:999px;padding:5px 12px;font-size:.7rem;font-weight:700;color:#425a56;cursor:pointer}
+.img-device button.active{background:#0E3B37;border-color:#0E3B37;color:#fff}
+.img-thumb.wide.is-desk{width:228px;height:60px}
+.img-thumb.wide.is-phone{width:132px;height:76px}
+/* Framed photos anywhere (Pic): per-screen layers and zoomed-out photos. */
+.only-phone{display:none!important}
+@media(max-width:760px){.only-desk{display:none!important}.only-phone{display:block!important}}
+.pic-framed{display:block;overflow:hidden;position:relative}
+.lux-hero-img.pic-framed,.lux-band-img.pic-framed{position:absolute;inset:0;width:100%;height:100%}
+.lux-split-photo,.lux-card,.login-photo{overflow:hidden}
+.lux-split-photo .pic-framed{position:absolute;inset:0}
+.treatment-photo,.detail-photo{position:relative;overflow:hidden}
+.treatment-photo>img,.detail-photo>img,.treatment-photo>.pic-framed,.detail-photo>.pic-framed{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.account-hero.has-pic{position:relative;overflow:hidden;isolation:isolate;background:none!important}
+.account-hero-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+.account-hero-shade{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(249,244,233,.92),rgba(249,244,233,.55))}
+.login-photo .pic-framed{position:absolute;inset:0}
+.catalogue-intro.is-framed .banner-pic{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;display:block}
+.img-thumb .img-thumb-pic,.img-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.img-thumb{overflow:hidden}
+.img-reset{border:0;background:none;color:#006f66;font-size:.72rem;font-weight:700;text-decoration:underline;cursor:pointer;justify-self:start;padding:2px 0}
+.img-thumb.wide:not(.is-desk):not(.is-phone){width:228px;height:96px}
+.img-pos,.img-frame label{display:flex;align-items:center;gap:8px}
+.img-pos input[type=range],.img-frame input[type=range]{flex:1;min-width:140px;max-width:360px;accent-color:#006f66}
+.img-pos label,.img-frame label{font-size:.72rem;font-weight:700;color:#425a56}
