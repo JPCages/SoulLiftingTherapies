@@ -58,6 +58,10 @@ export function siteContentToPuck(c:SiteContent):SitePuckData{
     }});
   }
 
+  if((c.reviews||[]).some(r=>(r.text||'').trim())){
+    content.push({type:'Reviews',props:{id:'reviews',eyebrow:'Reviews',heading:c.reviewsHeading||'What clients say',linkLabel:'All reviews on Google'}});
+  }
+
   content.push({type:'FindUs',props:{
     id:'find',
     eyebrow:'Find us',

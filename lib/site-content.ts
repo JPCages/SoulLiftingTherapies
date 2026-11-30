@@ -70,6 +70,10 @@ export type SiteContent = {
   homeStep2Title?: string; homeStep2Text?: string;
   homeStep3Title?: string; homeStep3Text?: string;
   homeFindHeading?: string; homeFindIntro?: string;
+  // Reviews on the homepage, copied from Google (or anywhere) by Emma. Empty -> section hidden.
+  reviews?: Review[]; reviewsHeading?: string; reviewsUrl?: string;
+  // Social links in the footer. Blank -> not shown.
+  instagramUrl?: string; facebookUrl?: string; tiktokUrl?: string;
   horncastleHours?: string; woodhallHours?: string;              // blank -> no hours shown
 
   // Login page copy
@@ -95,6 +99,8 @@ export type SiteContent = {
 
 // Structural shape of a Puck document. Kept local so the content model does not
 // drag the editor bundle into every page that imports it.
+export type Review = { name: string; text: string; rating?: number; source?: string };
+
 export type PuckDocument = {
   root: { props?: Record<string, unknown> };
   content: { type: string; props: Record<string, unknown> }[];
@@ -184,6 +190,7 @@ export const defaultSiteContent: SiteContent = {
   homeStep3Text: 'A deposit confirms the appointment and comes off the price on the day.',
   homeFindHeading: 'Where to find Emma',
   homeFindIntro: 'Two rooms, both easy to park at.',
+  reviews: [], reviewsHeading: 'What clients say',
 
   loginEyebrow: 'Your private space', loginHeading: 'Welcome back.',
   loginIntro: 'Choose how you would like to continue.',

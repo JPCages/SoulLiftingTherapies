@@ -2,6 +2,7 @@ import Image from 'next/image';
 import type {Config, Data} from '@puckeditor/core';
 import type {SiteContent} from '@/lib/site-content';
 import type {Category} from '@/lib/sandbox-data';
+import FramedPhoto,{isFramed} from '@/app/framed-photo';
 
 // Business details, the treatment catalogue and anything else Emma edits as a
 // record rather than as a block reach the blocks through Puck metadata. They are
@@ -27,9 +28,9 @@ export function entryPrice(cat:Category):string{
 // The photo on a category's homepage card. Banners are wide header graphics
 // (some are supplier adverts with words on them) and crop badly in a tall card,
 // so they are never used here: no card photo means the brand panel instead.
-export function cardPhoto(cat:Category):{src:string;pos:number}|null{
-  if(cat.cardImage)return {src:cat.cardImage,pos:cat.cardImagePos??50};
-  if(cat.image)return {src:cat.image,pos:cat.imagePos??50};
+export function cardPhoto(cat:Category):{src:string;pos:number;x:number;zoom?:number}|null{
+  if(cat.cardImage)return {src:cat.cardImage,pos:cat.cardImagePos??50,x:cat.cardImageX??50,zoom:cat.cardImageZoom};
+  if(cat.image)return {src:cat.image,pos:cat.imagePos??50,x:50};
   return null;
 }
 
@@ -56,6 +57,7 @@ export type Blocks={
   TreatmentMenu:{eyebrow:string;heading:string;sub:string;ctaLabel:string};
   HowBooking:{eyebrow:string;heading:string;intro:string;steps:{title:string;text:string}[];image:string};
   FindUs:{eyebrow:string;heading:string;intro:string;image:string};
+  Reviews:{eyebrow:string;heading:string;linkLabel:string};
   AccountStrip:{eyebrow:string;heading:string;intro:string;ctaLabel:string;image:string};
 };
 
@@ -67,7 +69,7 @@ export const config:Config<Blocks>={
   // No page-level fields: the page title lives in Business details > Search & sharing.
   root:{fields:{}},
   categories:{
-    page:{title:'Page sections',components:['Hero','Welcome','TreatmentMenu','HowBooking','FindUs','AccountStrip']},
+    page:{title:'Page sections',components:['Hero','Welcome','TreatmentMenu','HowBooking','Reviews','FindUs','AccountStrip']},
     bar:{title:'Banners',components:['Notice']},
   },
   components:{
@@ -166,7 +168,9 @@ export const config:Config<Blocks>={
                 const price=entryPrice(cat);
                 return <a className="lux-card" href="/services" key={cat.name}>
                   {photo
-                    ? <img className="lux-card-img" src={photo.src} alt="" style={{objectPosition:`50% ${photo.pos}%`}}/>
+                    ? isFramed(photo.zoom)
+                      ? <span className="lux-card-img lux-card-framed"><FramedPhoto src={photo.src} x={photo.x} y={photo.pos} zoom={photo.zoom}/></span>
+                      : <img className="lux-card-img" src={photo.src} alt="" style={{objectPosition:`${photo.x}% ${photo.pos}%`}}/>
                     : <span className="lux-card-img lux-card-blank"><Lotus size={84}/></span>}
                   <span className="lux-card-body">
                     {price&&<span className="lux-label">{price}</span>}
@@ -206,6 +210,39 @@ export const config:Config<Blocks>={
               {live.map((s,i)=><li key={i}><span className="lux-step-no">{String(i+1).padStart(2,'0')}</span><span><b>{s.title}</b><span>{s.text}</span></span></li>)}
             </ol>
             <div><a className="lux-btn lux-btn-cream" href="/book">Request an appointment</a></div>
+          </div>
+        </section>;
+      },
+    },
+
+    Reviews:{
+      label:'What clients say (reviews)',
+      fields:{
+        eyebrow:{type:'text',label:'Small line above the heading'},
+        heading:{type:'text',label:'Heading'},
+        linkLabel:{type:'text',label:'Link to all your reviews'},
+      },
+      defaultProps:{eyebrow:'Reviews',heading:'What clients say',linkLabel:'All reviews on Google'},
+      // The reviews themselves are kept in the desk (Google profile), so the same
+      // list can be added to and reordered without opening the page editor.
+      render:({eyebrow,heading,linkLabel,puck})=>{
+        const c=site(puck);
+        const list=(c.reviews||[]).filter(r=>has(r.text)&&has(r.name)).slice(0,3);
+        if(!list.length)return <></>;
+        const url=(c.reviewsUrl||'').trim();
+        return <section className="lux-reviews" id="reviews">
+          <div className="lux-in">
+            <div className="lux-head">
+              <div className="lux-head-text">{has(eyebrow)&&<p className="lux-label">{eyebrow}</p>}<h2 className="lux-h2">{heading}</h2></div>
+              {url&&has(linkLabel)&&<a className="lux-textlink" href={url} target="_blank" rel="noopener">{linkLabel}</a>}
+            </div>
+            <div className="lux-review-grid">
+              {list.map((r,i)=><figure className="lux-review" key={i}>
+                <span className="lux-stars" aria-label={`${r.rating??5} out of 5 stars`}>{'★'.repeat(Math.max(1,Math.min(5,Math.round(r.rating??5))))}</span>
+                <blockquote>“{r.text.trim()}”</blockquote>
+                <figcaption>{r.name.trim()}{has(r.source)&&<span> · {r.source}</span>}</figcaption>
+              </figure>)}
+            </div>
           </div>
         </section>;
       },

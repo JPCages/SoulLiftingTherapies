@@ -10,7 +10,7 @@ const cat=(over:Partial<Category>={}):Category=>({name:'Massage',short:'s',servi
 describe('homepage card photo',()=>{
   it('prefers the card photo, then the category photo',()=>{
     expect(cardPhoto(cat({cardImage:'/a',image:'/b'}))?.src).toBe('/a');
-    expect(cardPhoto(cat({image:'/b',imagePos:30}))).toEqual({src:'/b',pos:30});
+    expect(cardPhoto(cat({image:'/b',imagePos:30}))).toEqual({src:'/b',pos:30,x:50});
   });
   it('never uses the wide banner, so adverts are not cropped into a tall card',()=>{
     expect(cardPhoto(cat({banner:'/advert'}))).toBeNull();

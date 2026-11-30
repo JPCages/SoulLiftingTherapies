@@ -1,6 +1,6 @@
 'use client';
 import {useState} from 'react';
-import type {SiteContent} from '@/lib/site-content';
+import type {SiteContent,Review} from '@/lib/site-content';
 
 // Everything Emma's Google Business Profile should say, taken from her website so
 // the two always match, with a copy button for each and plain steps. Matching
@@ -71,5 +71,43 @@ export default function GoogleProfile({content,onSavePatch}:{content:SiteContent
       <p className="hint wide">Once this is saved, confirmed booking requests get an <b>Ask for a review</b> message you can send by WhatsApp or text after their visit.</p>
       <div className="wide money-actions"><button type="button" onClick={save}>Save</button><span className="cust-msg">{msg}</span></div>
     </section>
+    <ReviewsEditor content={content} onSavePatch={onSavePatch}/>
   </div>;
+}
+
+// The reviews shown on the homepage ("What clients say"). Emma copies her best
+// ones from Google; up to six show, in this order. Empty list -> section hidden.
+function ReviewsEditor({content,onSavePatch}:{content:SiteContent;onSavePatch:(p:Partial<SiteContent>)=>Promise<boolean>}){
+  const [list,setList]=useState<Review[]>(content.reviews??[]);
+  const [url,setUrl]=useState(content.reviewsUrl??'');
+  const [heading,setHeading]=useState(content.reviewsHeading??'What clients say');
+  const [msg,setMsg]=useState('');
+  const set=(i:number,p:Partial<Review>)=>setList(l=>l.map((r,k)=>k===i?{...r,...p}:r));
+  const move=(i:number,d:number)=>setList(l=>{const n=[...l];const j=i+d;if(j<0||j>=n.length)return l;[n[i],n[j]]=[n[j],n[i]];return n});
+  const save=async()=>{
+    if(url.trim()&&!/^https:\/\/\S+$/.test(url.trim())){setMsg('The link must start with https://');return}
+    setMsg('Saving…');
+    const clean=list.map(r=>({...r,name:r.name.trim(),text:r.text.trim()})).filter(r=>r.name&&r.text);
+    const ok=await onSavePatch({reviews:clean,reviewsUrl:url.trim(),reviewsHeading:heading.trim()||'What clients say'});
+    setMsg(ok?'Saved and live on your homepage.':'Could not save — please sign in again');
+  };
+  return <section className="admin-card admin-fields">
+    <h2 className="wide">Reviews on your homepage</h2>
+    <p className="hint wide">Copy your favourite reviews from Google and paste them here, word for word, with the reviewer’s first name. The first three show on your homepage. Use the arrows to choose which. Leave the list empty to hide the section.</p>
+    <label className="wide">Section heading<input value={heading} onChange={e=>setHeading(e.target.value)}/></label>
+    <label className="wide">Link to all your reviews (your Google listing)<input value={url} placeholder="https://maps.google.com/?cid=…" onChange={e=>setUrl(e.target.value)}/></label>
+    <div className="wide">{list.map((r,i)=><div className="review-ed" key={i}>
+      <div style={{display:'grid',gap:8}}>
+        <input aria-label="Reviewer name" placeholder="Name, e.g. Ally H." value={r.name} onChange={e=>set(i,{name:e.target.value})}/>
+        <textarea aria-label="Review" rows={3} placeholder="The review, word for word" value={r.text} onChange={e=>set(i,{text:e.target.value})}/>
+      </div>
+      <div className="review-btns">
+        <button type="button" className="img-btn ghost" disabled={i===0} onClick={()=>move(i,-1)} aria-label="Move up">↑</button>
+        <button type="button" className="img-btn ghost" disabled={i===list.length-1} onClick={()=>move(i,1)} aria-label="Move down">↓</button>
+        <button type="button" className="danger" onClick={()=>setList(l=>l.filter((_,k)=>k!==i))}>Remove</button>
+      </div>
+    </div>)}</div>
+    <div className="wide"><button type="button" className="img-btn ghost" onClick={()=>setList(l=>[...l,{name:'',text:'',rating:5,source:'Google'}])}>＋ Add a review</button></div>
+    <div className="wide money-actions"><button type="button" onClick={save}>Save &amp; publish</button><span className="cust-msg">{msg}</span></div>
+  </section>;
 }

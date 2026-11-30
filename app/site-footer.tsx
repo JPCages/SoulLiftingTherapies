@@ -6,6 +6,13 @@ import type {SiteContent} from '@/lib/site-content';
 // it is hidden on phones, where the fixed bottom nav already does this job.
 export default function SiteFooter({content,desktopOnly=false}:{content:SiteContent;desktopOnly?:boolean}){
   const c=content;
+  // Only https links are shown, so a half-typed address never becomes a broken link.
+  const ok=(u?:string)=>/^https:\/\/\S+$/.test((u||'').trim());
+  const wa=c.phone?.replace(/\D/g,'').replace(/^0/,'44');
+  const social=([
+    ['Instagram',c.instagramUrl],['Facebook',c.facebookUrl],['TikTok',c.tiktokUrl],
+    ['WhatsApp',wa&&wa.length>=11?`https://wa.me/${wa}`:''],['Google reviews',c.reviewsUrl],
+  ] as [string,string|undefined][]).filter(([,u])=>ok(u)).map(([l,u])=>[l,(u as string).trim()] as [string,string]);
   return <footer className={desktopOnly?'lux-foot home-foot-desk':'lux-foot'}>
     <div className="lux-in">
       <div className="lux-foot-cols">
@@ -20,6 +27,9 @@ export default function SiteFooter({content,desktopOnly=false}:{content:SiteCont
           {c.email&&<a href={`mailto:${c.email}`}>{c.email}</a>}
           {c.vouchersEnabled&&<a href="/vouchers">Gift vouchers</a>}
         </div>
+        {social.length>0&&<div><span className="lux-foot-h">Follow</span>
+          {social.map(([label,href])=><a key={label} href={href} target="_blank" rel="noopener">{label}</a>)}
+        </div>}
       </div>
       <div className="lux-foot-base"><span>© {new Date().getFullYear()} {c.businessName}</span></div>
     </div>

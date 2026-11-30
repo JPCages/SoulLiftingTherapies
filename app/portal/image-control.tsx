@@ -1,4 +1,5 @@
 'use client';
+import FramedPhoto,{isFramed} from '../framed-photo';
 import {useRef} from 'react';
 
 // Compress an image in the browser so uploads stay small and fast.
@@ -33,16 +34,20 @@ export async function uploadImage(file:File):Promise<string>{
  return out.url as string;
 }
 
-export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos}:{image?:string;label:string;busy:boolean;onFile:(f:File|undefined)=>void;onClear:()=>void;wide?:boolean;pos?:number;onPos?:(n:number)=>void}){
+export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,onX,zoom,onZoom}:{image?:string;label:string;busy:boolean;onFile:(f:File|undefined)=>void;onClear:()=>void;wide?:boolean;pos?:number;onPos?:(n:number)=>void;x?:number;onX?:(n:number)=>void;zoom?:number;onZoom?:(n:number|undefined)=>void}){
  const input=useRef<HTMLInputElement>(null);
  const p=pos??50;
  return <div className="img-control">
-  <div className={wide?'img-thumb wide':'img-thumb'} style={image?{backgroundImage:`url('${image}')`,backgroundPosition:`center ${p}%`}:undefined}>{!image&&<span>No image</span>}</div>
+  <div className={wide?'img-thumb wide':'img-thumb'} style={image&&!isFramed(zoom)?{backgroundImage:`url('${image}')`,backgroundPosition:`${x??50}% ${p}%`}:undefined}>{!image&&<span>No image</span>}{image&&isFramed(zoom)&&<FramedPhoto src={image} x={x} y={p} zoom={zoom}/>}</div>
   <div className="img-actions">
    <input ref={input} type="file" accept="image/*" hidden onChange={e=>{onFile(e.target.files?.[0]);e.target.value=''}}/>
    <button type="button" className="img-btn" disabled={busy} onClick={()=>input.current?.click()}>{busy?'Uploading…':image?`Change ${label}`:`Upload ${label}`}</button>
    {image&&<button type="button" className="img-btn ghost" disabled={busy} onClick={onClear}>Remove</button>}
    {image&&onPos&&<div className="img-pos"><label>Position</label><input type="range" min={0} max={100} value={p} onChange={e=>onPos(Number(e.target.value))}/></div>}
+   {image&&(onX||onZoom)&&<div className="img-frame">
+    {onX&&<label>Left / right<input type="range" min={0} max={100} value={x??50} onChange={e=>onX(Number(e.target.value))} aria-label={`Move the ${label} left or right`}/></label>}
+    {onZoom&&<label>Zoom <small>whole photo</small><input type="range" min={0} max={100} value={zoom??100} onChange={e=>{const n=Number(e.target.value);onZoom(n>=100?undefined:n)}} aria-label={`Zoom the ${label}`}/><small>fill</small></label>}
+   </div>}
   </div>
  </div>;
 }
