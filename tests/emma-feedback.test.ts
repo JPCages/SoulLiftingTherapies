@@ -53,3 +53,18 @@ describe('phone banners (second round)',()=>{
     expect(applyPhoneBanners(n)).toBeNull();
   });
 });
+
+describe('photo framing stored with the address',()=>{
+  it('reads and writes computer and phone framing',async()=>{
+    const {splitFramed,joinFramed,frameFor}=await import('../lib/frame');
+    expect(splitFramed('/a.jpg')).toEqual({url:'/a.jpg',frame:{}});
+    const v=joinFramed('/a.jpg',{x:20,y:30,z:150,m:{z:0}});
+    expect(v).toBe('/a.jpg#f=20,30,150|,,0');
+    const {url,frame}=splitFramed(v);
+    expect(url).toBe('/a.jpg');
+    expect(frameFor(frame,false)).toEqual({x:20,y:30,z:150});
+    expect(frameFor(frame,true)).toEqual({x:20,y:30,z:0});
+    expect(joinFramed('/a.jpg',{})).toBe('/a.jpg');
+    expect(splitFramed('/a.jpg#f=500,-4,999').frame).toEqual({x:100,y:0,z:200});
+  });
+});

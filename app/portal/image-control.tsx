@@ -1,5 +1,6 @@
 'use client';
-import FramedPhoto,{isFramed} from '../framed-photo';
+import Pic from '../pic';
+import {splitFramed,joinFramed,type FrameSet} from '@/lib/frame';
 import {useRef,useState} from 'react';
 
 // Compress an image in the browser so uploads stay small and fast.
@@ -39,7 +40,7 @@ type FrameSetters={onPos?:(n:number)=>void;onX?:(n:number)=>void;onZoom?:(n:numb
 // One photo slot. When `phone` is given, the framing can be set separately for
 // computers and phones (the banner is a different shape on each); the phone
 // values start the same as the computer ones until changed.
-export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,onX,zoom,onZoom,phone}:{image?:string;label:string;busy:boolean;onFile:(f:File|undefined)=>void;onClear:()=>void;wide?:boolean;phone?:Frame&FrameSetters&{onReset?:()=>void}}&Frame&FrameSetters){
+export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,onX,zoom,onZoom,phone,onReset}:{image?:string;label:string;busy:boolean;onFile:(f:File|undefined)=>void;onClear:()=>void;wide?:boolean;phone?:Frame&FrameSetters&{onReset?:()=>void};onReset?:()=>void}&Frame&FrameSetters){
  const input=useRef<HTMLInputElement>(null);
  const [device,setDevice]=useState<'desk'|'phone'>('desk');
  const onPhone=!!phone&&device==='phone';
@@ -48,7 +49,7 @@ export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,o
  const p=f.pos??50;
  const thumb=['img-thumb',wide?'wide':'',phone?(onPhone?'is-phone':'is-desk'):''].filter(Boolean).join(' ');
  return <div className="img-control">
-  <div className={thumb} style={image&&!isFramed(f.zoom)?{backgroundImage:`url('${image}')`,backgroundPosition:`${f.x??50}% ${p}%`}:undefined}>{!image&&<span>No image</span>}{image&&isFramed(f.zoom)&&<FramedPhoto src={image} x={f.x} y={p} zoom={f.zoom}/>}</div>
+  <div className={thumb}>{!image&&<span>No image</span>}{image&&<Pic src={image} frame={{x:f.x,y:f.pos,z:f.zoom}} className="img-thumb-pic"/>}</div>
   <div className="img-actions">
    <input ref={input} type="file" accept="image/*" hidden onChange={e=>{onFile(e.target.files?.[0]);e.target.value=''}}/>
    <button type="button" className="img-btn" disabled={busy} onClick={()=>input.current?.click()}>{busy?'Uploading…':image?`Change ${label}`:`Upload ${label}`}</button>
@@ -61,9 +62,26 @@ export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,o
    {image&&set.onPos&&<div className="img-pos"><label>Up / down</label><input type="range" min={0} max={100} value={p} onChange={e=>set.onPos!(Number(e.target.value))} aria-label={`Move the ${label} up or down`}/></div>}
    {image&&(set.onX||set.onZoom)&&<div className="img-frame">
     {set.onX&&<label>Left / right<input type="range" min={0} max={100} value={f.x??50} onChange={e=>set.onX!(Number(e.target.value))} aria-label={`Move the ${label} left or right`}/></label>}
-    {set.onZoom&&<label>Zoom <small>whole photo</small><input type="range" min={0} max={100} value={f.zoom??100} onChange={e=>{const n=Number(e.target.value);set.onZoom!(n>=100?undefined:n)}} aria-label={`Zoom the ${label}`}/><small>fill</small></label>}
+    {set.onZoom&&<label>Size <small>whole</small><input type="range" min={0} max={200} value={f.zoom??100} onChange={e=>{const n=Number(e.target.value);set.onZoom!(Math.abs(n-100)<=3?(onPhone?100:undefined):n)}} aria-label={`Make the ${label} bigger or smaller`} list="zoom-marks"/><small>close-up</small></label>}
+    {set.onZoom&&<datalist id="zoom-marks"><option value="0"/><option value="100"/><option value="200"/></datalist>}
+    {(f.x!==undefined||f.pos!==undefined||f.zoom!==undefined)&&!onPhone&&onReset&&<button type="button" className="img-reset" onClick={onReset}>Reset</button>}
    </div>}
   </div>
  </div>;
 }
 
+
+
+// A photo kept as plain text (homepage photos, page banners, the sign-in photo):
+// its framing travels with it ("…jpg#f=…"), so every photo on the site gets the
+// same controls: Computer / Phone, Up / down, Left / right and Size.
+export function FramedImageField({value,onChange,label,busy,onFile,wide=true}:{value?:string;onChange:(v:string)=>void;label:string;busy:boolean;onFile:(f:File|undefined)=>void;wide?:boolean}){
+  const {url,frame}=splitFramed(value);
+  const put=(next:FrameSet)=>onChange(joinFramed(url,next));
+  const m=frame.m??{};
+  return <ImageControl wide={wide} image={value||undefined} label={label} busy={busy} onFile={onFile} onClear={()=>onChange('')}
+    pos={frame.y} x={frame.x} zoom={frame.z}
+    onPos={n=>put({...frame,y:n})} onX={n=>put({...frame,x:n})} onZoom={n=>put({...frame,z:n})}
+    onReset={()=>put({m:frame.m})}
+    phone={{pos:m.y,x:m.x,zoom:m.z,onPos:n=>put({...frame,m:{...m,y:n}}),onX:n=>put({...frame,m:{...m,x:n}}),onZoom:n=>put({...frame,m:{...m,z:n}}),onReset:()=>put({...frame,m:undefined})}}/>;
+}

@@ -63,13 +63,16 @@ export function applyEmmaFeedback(stored:Stored):Stored|null{
 }
 
 // Second round (30 Nov 2026, evening): on phones the Lycon and CryoPen advert
-// banners cropped badly behind the heading, and the one position slider moved
+// banners cropped badly behind the heading, and the brows banner cut the brow, and the one position slider moved
 // both screens. Phones now show the whole advert at the top of the banner, with
 // the heading on the soft fill underneath. Computers are unchanged.
 export const PHONE_BANNERS_KEY='seed_emma_phone_banners_2026_11_30';
 export const PHONE_FRAMES:Record<string,Record<string,number>>={
   'Lycon Waxing':{bannerZoomM:0,bannerXM:50,bannerPosM:0},
   'Cryotherapy':{bannerZoomM:0,bannerXM:50,bannerPosM:0},
+  // "Mobile pic needs moving to see the whole of the brow": whole photo on phones.
+  'Brows & lashes':{bannerZoomM:0,bannerXM:50,bannerPosM:50},
+  'Eyes & lashes':{bannerZoomM:0,bannerXM:50,bannerPosM:50},
 };
 export function applyPhoneBanners(stored:Stored):Stored|null{
   if(!Array.isArray(stored.categories))return null;
