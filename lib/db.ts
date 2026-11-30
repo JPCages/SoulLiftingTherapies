@@ -1,4 +1,4 @@
-import {applyEmmaFeedback,EMMA_FEEDBACK_KEY} from './emma-feedback';
+import {applyEmmaFeedback,EMMA_FEEDBACK_KEY,applyPhoneBanners,PHONE_BANNERS_KEY} from './emma-feedback';
 import {Pool} from 'pg';
 import {withDefaults,type SiteContent} from './site-content';
 import {applyLaunchLayout,LAUNCH_LAYOUT_KEY} from './launch-layout';
@@ -47,6 +47,13 @@ function launchLayoutReady(){return once('launch_layout',async()=>{
       const next=rows[0]?.content?applyEmmaFeedback(rows[0].content):null;
       if(next)await db.query('UPDATE site_content SET content=$1,updated_at=NOW() WHERE id=1',[JSON.stringify(next)]);
       await db.query('INSERT INTO app_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING',[EMMA_FEEDBACK_KEY,next?'applied':'nothing to change']);
+    }
+    const pb=await db.query('SELECT 1 FROM app_settings WHERE key=$1',[PHONE_BANNERS_KEY]);
+    if(!pb.rowCount){
+      const {rows}=await db.query('SELECT content FROM site_content WHERE id=1 FOR UPDATE');
+      const next=rows[0]?.content?applyPhoneBanners(rows[0].content):null;
+      if(next)await db.query('UPDATE site_content SET content=$1,updated_at=NOW() WHERE id=1',[JSON.stringify(next)]);
+      await db.query('INSERT INTO app_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING',[PHONE_BANNERS_KEY,next?'applied':'nothing to change']);
     }
     await db.query('COMMIT');
   }catch(e){await db.query('ROLLBACK').catch(()=>{});throw e}

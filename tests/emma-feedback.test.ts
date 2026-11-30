@@ -41,3 +41,15 @@ describe('reviews section and framing',()=>{
     expect(isFramed(0)).toBe(true);expect(frameScale(0)).toBe(1);expect(frameScale(100)).toBe(4);
   });
 });
+
+describe('phone banners (second round)',()=>{
+  it('frames Lycon and CryoPen for phones only, once',async()=>{
+    const {applyPhoneBanners,PHONE_FRAMES}=await import('../lib/emma-feedback');
+    const n=applyPhoneBanners({categories:[{name:'Lycon Waxing',banner:'/l.jpg',bannerPos:40},{name:'Cryotherapy',banner:'/c.jpg'},{name:'Massage'}]})!;
+    const cats=n.categories as Record<string,unknown>[];
+    expect(cats[0]).toMatchObject({...PHONE_FRAMES['Lycon Waxing'],bannerPos:40});
+    expect(cats[1]).toMatchObject(PHONE_FRAMES['Cryotherapy']);
+    expect(cats[2]).toEqual({name:'Massage'});
+    expect(applyPhoneBanners(n)).toBeNull();
+  });
+});

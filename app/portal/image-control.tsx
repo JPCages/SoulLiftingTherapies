@@ -1,6 +1,6 @@
 'use client';
 import FramedPhoto,{isFramed} from '../framed-photo';
-import {useRef} from 'react';
+import {useRef,useState} from 'react';
 
 // Compress an image in the browser so uploads stay small and fast.
 export function compress(file:File,maxDim=1400,quality=0.72):Promise<string>{
@@ -34,20 +34,36 @@ export async function uploadImage(file:File):Promise<string>{
  return out.url as string;
 }
 
-export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,onX,zoom,onZoom}:{image?:string;label:string;busy:boolean;onFile:(f:File|undefined)=>void;onClear:()=>void;wide?:boolean;pos?:number;onPos?:(n:number)=>void;x?:number;onX?:(n:number)=>void;zoom?:number;onZoom?:(n:number|undefined)=>void}){
+type Frame={pos?:number;x?:number;zoom?:number};
+type FrameSetters={onPos?:(n:number)=>void;onX?:(n:number)=>void;onZoom?:(n:number|undefined)=>void};
+// One photo slot. When `phone` is given, the framing can be set separately for
+// computers and phones (the banner is a different shape on each); the phone
+// values start the same as the computer ones until changed.
+export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,onX,zoom,onZoom,phone}:{image?:string;label:string;busy:boolean;onFile:(f:File|undefined)=>void;onClear:()=>void;wide?:boolean;phone?:Frame&FrameSetters&{onReset?:()=>void}}&Frame&FrameSetters){
  const input=useRef<HTMLInputElement>(null);
- const p=pos??50;
+ const [device,setDevice]=useState<'desk'|'phone'>('desk');
+ const onPhone=!!phone&&device==='phone';
+ const f:Frame=onPhone?{pos:phone!.pos??pos,x:phone!.x??x,zoom:phone!.zoom??zoom}:{pos,x,zoom};
+ const set:FrameSetters=onPhone?phone!:{onPos,onX,onZoom};
+ const p=f.pos??50;
+ const thumb=['img-thumb',wide?'wide':'',phone?(onPhone?'is-phone':'is-desk'):''].filter(Boolean).join(' ');
  return <div className="img-control">
-  <div className={wide?'img-thumb wide':'img-thumb'} style={image&&!isFramed(zoom)?{backgroundImage:`url('${image}')`,backgroundPosition:`${x??50}% ${p}%`}:undefined}>{!image&&<span>No image</span>}{image&&isFramed(zoom)&&<FramedPhoto src={image} x={x} y={p} zoom={zoom}/>}</div>
+  <div className={thumb} style={image&&!isFramed(f.zoom)?{backgroundImage:`url('${image}')`,backgroundPosition:`${f.x??50}% ${p}%`}:undefined}>{!image&&<span>No image</span>}{image&&isFramed(f.zoom)&&<FramedPhoto src={image} x={f.x} y={p} zoom={f.zoom}/>}</div>
   <div className="img-actions">
    <input ref={input} type="file" accept="image/*" hidden onChange={e=>{onFile(e.target.files?.[0]);e.target.value=''}}/>
    <button type="button" className="img-btn" disabled={busy} onClick={()=>input.current?.click()}>{busy?'Uploading…':image?`Change ${label}`:`Upload ${label}`}</button>
    {image&&<button type="button" className="img-btn ghost" disabled={busy} onClick={onClear}>Remove</button>}
-   {image&&onPos&&<div className="img-pos"><label>Position</label><input type="range" min={0} max={100} value={p} onChange={e=>onPos(Number(e.target.value))}/></div>}
-   {image&&(onX||onZoom)&&<div className="img-frame">
-    {onX&&<label>Left / right<input type="range" min={0} max={100} value={x??50} onChange={e=>onX(Number(e.target.value))} aria-label={`Move the ${label} left or right`}/></label>}
-    {onZoom&&<label>Zoom <small>whole photo</small><input type="range" min={0} max={100} value={zoom??100} onChange={e=>{const n=Number(e.target.value);onZoom(n>=100?undefined:n)}} aria-label={`Zoom the ${label}`}/><small>fill</small></label>}
+   {image&&phone&&<div className="img-device" role="radiogroup" aria-label={`Frame the ${label} for`}>
+    <button type="button" role="radio" aria-checked={device==='desk'} className={device==='desk'?'active':''} onClick={()=>setDevice('desk')}>Computer</button>
+    <button type="button" role="radio" aria-checked={device==='phone'} className={device==='phone'?'active':''} onClick={()=>setDevice('phone')}>Phone</button>
+    {onPhone&&phone.onReset&&<button type="button" onClick={phone.onReset}>Same as computer</button>}
+   </div>}
+   {image&&set.onPos&&<div className="img-pos"><label>Up / down</label><input type="range" min={0} max={100} value={p} onChange={e=>set.onPos!(Number(e.target.value))} aria-label={`Move the ${label} up or down`}/></div>}
+   {image&&(set.onX||set.onZoom)&&<div className="img-frame">
+    {set.onX&&<label>Left / right<input type="range" min={0} max={100} value={f.x??50} onChange={e=>set.onX!(Number(e.target.value))} aria-label={`Move the ${label} left or right`}/></label>}
+    {set.onZoom&&<label>Zoom <small>whole photo</small><input type="range" min={0} max={100} value={f.zoom??100} onChange={e=>{const n=Number(e.target.value);set.onZoom!(n>=100?undefined:n)}} aria-label={`Zoom the ${label}`}/><small>fill</small></label>}
    </div>}
   </div>
  </div>;
 }
+

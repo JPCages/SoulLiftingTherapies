@@ -61,3 +61,23 @@ export function applyEmmaFeedback(stored:Stored):Stored|null{
   }
   return changed?next:null;
 }
+
+// Second round (30 Nov 2026, evening): on phones the Lycon and CryoPen advert
+// banners cropped badly behind the heading, and the one position slider moved
+// both screens. Phones now show the whole advert at the top of the banner, with
+// the heading on the soft fill underneath. Computers are unchanged.
+export const PHONE_BANNERS_KEY='seed_emma_phone_banners_2026_11_30';
+export const PHONE_FRAMES:Record<string,Record<string,number>>={
+  'Lycon Waxing':{bannerZoomM:0,bannerXM:50,bannerPosM:0},
+  'Cryotherapy':{bannerZoomM:0,bannerXM:50,bannerPosM:0},
+};
+export function applyPhoneBanners(stored:Stored):Stored|null{
+  if(!Array.isArray(stored.categories))return null;
+  let changed=false;
+  const categories=stored.categories.map(c=>{
+    const f=PHONE_FRAMES[String(c.name)];
+    if(!f||c.bannerZoomM!==undefined||c.bannerPosM!==undefined||c.bannerXM!==undefined)return c;
+    changed=true;return {...c,...f};
+  });
+  return changed?{...stored,categories}:null;
+}

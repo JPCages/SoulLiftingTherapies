@@ -1400,3 +1400,12 @@ body:has(.site-lux){background:var(--lux-ivory)}
 .review-ed{display:grid;grid-template-columns:1fr auto;gap:8px 12px;padding:14px 0;border-top:1px solid #e9e1d3}
 .review-ed textarea,.review-ed input{width:100%;padding:8px 10px;border:1px solid #cdc2b2;border-radius:10px;font:inherit}
 .review-ed .review-btns{display:flex;flex-direction:column;gap:6px}
+/* Banner layers: one for computers, one for phones (each can be framed separately). */
+.catalogue-intro.is-framed .banner-cover{position:absolute;inset:0;z-index:-2;background-size:cover;background-repeat:no-repeat}
+.catalogue-intro .on-phone{display:none}
+@media(max-width:760px){.catalogue-intro .on-desk{display:none}.catalogue-intro .on-phone{display:block}}
+.img-device{display:inline-flex;gap:4px;margin:2px 0 4px}
+.img-device button{border:1px solid #cdd8d2;background:#fff;border-radius:999px;padding:5px 12px;font-size:.7rem;font-weight:700;color:#425a56;cursor:pointer}
+.img-device button.active{background:#0E3B37;border-color:#0E3B37;color:#fff}
+.img-thumb.wide.is-desk{width:228px;height:60px}
+.img-thumb.wide.is-phone{width:132px;height:76px}
