@@ -1,3 +1,4 @@
+import {applyEmmaFeedback,EMMA_FEEDBACK_KEY} from './emma-feedback';
 import {Pool} from 'pg';
 import {withDefaults,type SiteContent} from './site-content';
 import {applyLaunchLayout,LAUNCH_LAYOUT_KEY} from './launch-layout';
@@ -38,6 +39,14 @@ function launchLayoutReady(){return once('launch_layout',async()=>{
       const next=rows[0]?.content?applyLaunchLayout(rows[0].content):null;
       if(next)await db.query('UPDATE site_content SET content=$1,updated_at=NOW() WHERE id=1',[JSON.stringify(next)]);
       await db.query('INSERT INTO app_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING',[LAUNCH_LAYOUT_KEY,next?'applied':'nothing to change']);
+    }
+    // Emma's feedback of 30 Nov 2026 (lib/emma-feedback.ts), once, the same way.
+    const fb=await db.query('SELECT 1 FROM app_settings WHERE key=$1',[EMMA_FEEDBACK_KEY]);
+    if(!fb.rowCount){
+      const {rows}=await db.query('SELECT content FROM site_content WHERE id=1 FOR UPDATE');
+      const next=rows[0]?.content?applyEmmaFeedback(rows[0].content):null;
+      if(next)await db.query('UPDATE site_content SET content=$1,updated_at=NOW() WHERE id=1',[JSON.stringify(next)]);
+      await db.query('INSERT INTO app_settings(key,value) VALUES($1,$2) ON CONFLICT(key) DO NOTHING',[EMMA_FEEDBACK_KEY,next?'applied':'nothing to change']);
     }
     await db.query('COMMIT');
   }catch(e){await db.query('ROLLBACK').catch(()=>{});throw e}

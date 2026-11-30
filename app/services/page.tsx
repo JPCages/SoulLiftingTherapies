@@ -6,6 +6,7 @@ import type { Service } from '@/lib/sandbox-data';
 import SiteHeader from '../site-header';
 import SiteFooter from '../site-footer';
 import PageHero from '../page-hero';
+import FramedPhoto,{isFramed} from '../framed-photo';
 
 // Fallback photos by category name (used only when no photo has been uploaded).
 const images:Record<string,string>={Massage:'/images/room-forest.jpeg','Facials & advanced skin':'/images/lymphflo.png','Lycon waxing':'/images/wax-underarm.jpg','Eyes & lashes':'/images/emma.jpeg',Cryotherapy:'/images/room-shelf.jpeg','Holistic treatments':'/images/room-forest.jpeg'};
@@ -23,7 +24,9 @@ export default function Services(){
     <PageHero image={content.servicesHeroImage} label={content.homeMenuEyebrow||'Treatment menu'} title={content.servicesTitle||'Treatments'} alt={`${content.businessName} treatment`}/>
     <nav className="treatment-tabs" aria-label="Treatment categories">{content.categories.map(c=><button key={c.name} className={category.name===c.name?'active':''} onClick={()=>setActive(c.name)}>{c.name}</button>)}</nav>
     <section className="catalogue-list" aria-live="polite">
-      <div className={category.banner?'catalogue-intro has-banner':'catalogue-intro'} style={category.banner?{backgroundImage:`linear-gradient(to bottom,rgba(4,32,34,.1) 0%,rgba(4,32,34,.22) 45%,rgba(4,32,34,.72) 100%),url('${category.banner}')`,backgroundPosition:`center ${category.bannerPos??50}%`}:undefined}><h2>{category.name}</h2><p>{category.short}</p></div>
+      {category.banner&&isFramed(category.bannerZoom)
+        ? <div className="catalogue-intro has-banner is-framed"><FramedPhoto src={category.banner} x={category.bannerX} y={category.bannerPos} zoom={category.bannerZoom}/><span className="banner-shade" aria-hidden="true"/><h2>{category.name}</h2><p>{category.short}</p></div>
+        : <div className={category.banner?'catalogue-intro has-banner':'catalogue-intro'} style={category.banner?{backgroundImage:`linear-gradient(to bottom,rgba(4,32,34,.1) 0%,rgba(4,32,34,.22) 45%,rgba(4,32,34,.72) 100%),url('${category.banner}')`,backgroundPosition:`${category.bannerX??50}% ${category.bannerPos??50}%`}:undefined}><h2>{category.name}</h2><p>{category.short}</p></div>}
       {category.services.map((service)=><button className="luxury-treatment-card" onClick={()=>setSelected(service)} key={service.name}>
         <span className="treatment-photo" style={{backgroundImage:`url('${photoFor(service)}')`,backgroundPosition:posFor(service)}}/>
         <span className="treatment-copy"><strong>{service.name}</strong>{service.description&&<span className="card-desc">{service.description}</span>}<span className="duration"><i>◷</i> {service.duration}</span><span className="price">{service.price}</span></span><span className="chevron">›</span>
