@@ -1430,3 +1430,11 @@ body:has(.site-lux){background:var(--lux-ivory)}
 .img-pos,.img-frame label{display:flex;align-items:center;gap:8px}
 .img-pos input[type=range],.img-frame input[type=range]{flex:1;min-width:140px;max-width:360px;accent-color:#006f66}
 .img-pos label,.img-frame label{font-size:.72rem;font-weight:700;color:#425a56}
+/* Laptop / Mobile switch: big and obvious (Emma, 1 Dec). */
+.img-device-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;margin:6px 0 4px;border-radius:12px;background:#f2f6f4;border:1px solid #dfe8e3;width:100%}
+.img-device-label{font-size:.78rem;font-weight:700;color:#173235}
+.img-device{display:inline-flex;gap:0;border:1.5px solid #0E3B37;border-radius:999px;overflow:hidden;margin:0}
+.img-device button{border:0;border-radius:0;background:#fff;padding:9px 16px;font-size:.82rem;font-weight:700;color:#0E3B37;cursor:pointer}
+.img-device button.active{background:#0E3B37;color:#fff}
+.img-device-hint{flex-basis:100%;margin:0;font-size:.74rem;color:#425a56}
+.img-device-hint .img-reset{font-size:.74rem}

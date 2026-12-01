@@ -20,7 +20,7 @@ export default function Services(){
   if(!category) return null;
   const photoFor=(s:Service)=>s.image||category.image||images[category.name]||'/images/room-forest.jpeg';
   // A treatment's own photo uses its own framing; the category photo uses the category's.
-  const frameFor=(s:Service)=>s.image?{x:s.imageX,y:s.imagePos,z:s.imageZoom}:category.image?{x:category.imageX,y:category.imagePos,z:category.imageZoom}:{};
+  const frameFor=(s:Service)=>s.image?{x:s.imageX,y:s.imagePos,z:s.imageZoom,m:{x:s.imageXM,y:s.imagePosM,z:s.imageZoomM}}:category.image?{x:category.imageX,y:category.imagePos,z:category.imageZoom,m:{x:category.imageXM,y:category.imagePosM,z:category.imageZoomM}}:{};
   return <main className="treatments-app site-lux"><SiteHeader content={content} overlay/>
     <PageHero image={content.servicesHeroImage} label={content.homeMenuEyebrow||'Treatment menu'} title={content.servicesTitle||'Treatments'} alt={`${content.businessName} treatment`}/>
     <nav className="treatment-tabs" aria-label="Treatment categories">{content.categories.map(c=><button key={c.name} className={category.name===c.name?'active':''} onClick={()=>setActive(c.name)}>{c.name}</button>)}</nav>

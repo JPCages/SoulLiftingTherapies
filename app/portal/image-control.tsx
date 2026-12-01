@@ -54,17 +54,20 @@ export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,o
    <input ref={input} type="file" accept="image/*" hidden onChange={e=>{onFile(e.target.files?.[0]);e.target.value=''}}/>
    <button type="button" className="img-btn" disabled={busy} onClick={()=>input.current?.click()}>{busy?'Uploading…':image?`Change ${label}`:`Upload ${label}`}</button>
    {image&&<button type="button" className="img-btn ghost" disabled={busy} onClick={onClear}>Remove</button>}
-   {image&&phone&&<div className="img-device" role="radiogroup" aria-label={`Frame the ${label} for`}>
-    <button type="button" role="radio" aria-checked={device==='desk'} className={device==='desk'?'active':''} onClick={()=>setDevice('desk')}>Computer</button>
-    <button type="button" role="radio" aria-checked={device==='phone'} className={device==='phone'?'active':''} onClick={()=>setDevice('phone')}>Phone</button>
-    {onPhone&&phone.onReset&&<button type="button" onClick={phone.onReset}>Same as computer</button>}
+   {image&&phone&&<div className="img-device-row">
+    <span className="img-device-label">Adjusting for:</span>
+    <div className="img-device" role="radiogroup" aria-label={`Adjust the ${label} for`}>
+     <button type="button" role="radio" aria-checked={device==='desk'} className={device==='desk'?'active':''} onClick={()=>setDevice('desk')}><span aria-hidden="true">💻</span> Laptop</button>
+     <button type="button" role="radio" aria-checked={device==='phone'} className={device==='phone'?'active':''} onClick={()=>setDevice('phone')}><span aria-hidden="true">📱</span> Mobile</button>
+    </div>
+    <p className="img-device-hint">{onPhone?<>Changes now only affect <b>mobile</b>. Laptop stays as it is.{phone.onReset&&<> <button type="button" className="img-reset" onClick={phone.onReset}>Make mobile the same as laptop</button></>}</>:<>Changes now only affect <b>laptop and computer</b> screens. Tap Mobile to set phones separately.</>}</p>
    </div>}
    {image&&set.onPos&&<div className="img-pos"><label>Up / down</label><input type="range" min={0} max={100} value={p} onChange={e=>set.onPos!(Number(e.target.value))} aria-label={`Move the ${label} up or down`}/></div>}
    {image&&(set.onX||set.onZoom)&&<div className="img-frame">
     {set.onX&&<label>Left / right<input type="range" min={0} max={100} value={f.x??50} onChange={e=>set.onX!(Number(e.target.value))} aria-label={`Move the ${label} left or right`}/></label>}
     {set.onZoom&&<label>Size <small>whole</small><input type="range" min={0} max={200} value={f.zoom??100} onChange={e=>{const n=Number(e.target.value);set.onZoom!(Math.abs(n-100)<=3?(onPhone?100:undefined):n)}} aria-label={`Make the ${label} bigger or smaller`} list="zoom-marks"/><small>close-up</small></label>}
     {set.onZoom&&<datalist id="zoom-marks"><option value="0"/><option value="100"/><option value="200"/></datalist>}
-    {(f.x!==undefined||f.pos!==undefined||f.zoom!==undefined)&&!onPhone&&onReset&&<button type="button" className="img-reset" onClick={onReset}>Reset</button>}
+    {(f.x!==undefined||f.pos!==undefined||f.zoom!==undefined)&&!onPhone&&onReset&&<button type="button" className="img-reset" onClick={onReset}>Reset laptop</button>}
    </div>}
   </div>
  </div>;
