@@ -28,9 +28,9 @@ export function entryPrice(cat:Category):string{
 // The photo on a category's homepage card. Banners are wide header graphics
 // (some are supplier adverts with words on them) and crop badly in a tall card,
 // so they are never used here: no card photo means the brand panel instead.
-export function cardPhoto(cat:Category):{src:string;pos:number;x:number;zoom?:number}|null{
-  if(cat.cardImage)return {src:cat.cardImage,pos:cat.cardImagePos??50,x:cat.cardImageX??50,zoom:cat.cardImageZoom};
-  if(cat.image)return {src:cat.image,pos:cat.imagePos??50,x:cat.imageX??50,zoom:cat.imageZoom};
+export function cardPhoto(cat:Category):{src:string;pos:number;x:number;zoom?:number;m?:{x?:number;y?:number;z?:number}}|null{
+  if(cat.cardImage)return {src:cat.cardImage,pos:cat.cardImagePos??50,x:cat.cardImageX??50,zoom:cat.cardImageZoom,m:{x:cat.cardImageXM,y:cat.cardImagePosM,z:cat.cardImageZoomM}};
+  if(cat.image)return {src:cat.image,pos:cat.imagePos??50,x:cat.imageX??50,zoom:cat.imageZoom,m:{x:cat.imageXM,y:cat.imagePosM,z:cat.imageZoomM}};
   return null;
 }
 
@@ -167,7 +167,7 @@ export const config:Config<Blocks>={
                 const price=entryPrice(cat);
                 return <a className="lux-card" href="/services" key={cat.name}>
                   {photo
-                    ? <Pic className="lux-card-img" src={photo.src} frame={{x:photo.x,y:photo.pos,z:photo.zoom}}/>
+                    ? <Pic className="lux-card-img" src={photo.src} frame={{x:photo.x,y:photo.pos,z:photo.zoom,m:photo.m}}/>
                     : <span className="lux-card-img lux-card-blank"><Lotus size={84}/></span>}
                   <span className="lux-card-body">
                     {price&&<span className="lux-label">{price}</span>}
