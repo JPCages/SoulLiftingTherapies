@@ -2,10 +2,10 @@
 import {useState} from 'react';
 import {fillReply,replyLinks,shortTreatment,formatWhen,type ReplyKind} from '@/lib/reply';
 
-export type BookingStatus='new'|'offered'|'confirmed'|'declined';
+export type BookingStatus='new'|'offered'|'confirmed'|'declined'|'held'|'cancelled';
 export type BookingRow={id:number;name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;status:BookingStatus;client_name:string|null;created_at:string;short_notice?:boolean;appointment_at?:string|null;deposit_status?:'due'|'paid'|null;deposit_pennies?:number|null;deposit_token?:string|null};
 
-const STATUS_LABEL:Record<BookingStatus,string>={new:'Needs a reply',offered:'Replied, waiting',confirmed:'Confirmed',declined:'Could not fit in'};
+const STATUS_LABEL:Record<BookingStatus,string>={new:'Needs a reply',offered:'Replied, waiting',confirmed:'Confirmed',declined:'Could not fit in',held:'Paying the deposit',cancelled:'Cancelled'};
 // datetime-local wants "YYYY-MM-DDTHH:MM" in the browser's own time (Emma's, in the UK).
 const toLocalInput=(iso?:string|null)=>{if(!iso)return '';const d=new Date(iso);const p=(n:number)=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`};
 const whenText=(iso:string)=>{const d=new Date(iso);return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+' · '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};

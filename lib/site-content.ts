@@ -38,6 +38,8 @@ export type SiteContent = {
 
   // Booking request copy. New keys so saved sandbox wording cannot override them.
   bookingRequestEyebrow?: string; bookingRequestHeading?: string; bookingRequestIntro?: string;
+  // Shown instead of the request wording when customers book from the diary.
+  bookingDiaryEyebrow?: string; bookingDiaryHeading?: string; bookingDiaryIntro?: string;
   bookingRequestNote?: string; bookingResponseTime?: string;
   bookingRequestSuccessHeading?: string; bookingRequestSuccessBody?: string;
   // Ready-written replies on the desk. {name}, {treatment}, {location} and {business} are filled in.
@@ -47,7 +49,12 @@ export type SiteContent = {
   googleReviewUrl?: string; googleDescription?: string;
   // How customers book: Emma's own request form, an instant-booking link to the
   // system she already uses (Fresha, Vagaro, Treatwell...), or both.
-  bookingMode?: 'request' | 'instant' | 'both'; bookingLink?: string; bookingLinkLabel?: string;
+  // 'diary': customers pick a free time from Emma's own diary on this site and book it there and then.
+  bookingMode?: 'request' | 'instant' | 'both' | 'diary'; bookingLink?: string; bookingLinkLabel?: string;
+  // Emma's diary (see lib/diary.ts): working hours per weekday and salon (day 0 = Sunday),
+  // the gap she wants between clients, start-time spacing, minimum notice and how far ahead.
+  diaryHours?: { day: number; location: string; start: string; end: string }[];
+  diaryGapMins?: number; diaryStepMins?: number; diaryNoticeHours?: number; diaryAheadDays?: number;
   // Deposit: a payment link from her own card provider, sent with confirmations.
   depositLink?: string; depositAmount?: string;
   // How the deposit is paid: a link Emma pastes in, or card through her connected SumUp
@@ -160,6 +167,9 @@ export const defaultSiteContent: SiteContent = {
 
   bookingRequestEyebrow: 'Request a treatment',
   bookingRequestHeading: 'Tell Emma when suits you.',
+  bookingDiaryEyebrow: 'Book a treatment',
+  bookingDiaryHeading: 'Choose your time.',
+  bookingDiaryIntro: 'Pick your treatment, then a free time at either salon. You are booked straight away and get a confirmation by email.',
   bookingRequestIntro: 'Choose your treatment and the times that work for you. Emma checks her diary and comes back to confirm — sending this does not book the appointment itself.',
   bookingRequestNote: 'Emma confirms by text or email, usually within a day. A £10 deposit secures the appointment once she has confirmed the time.',
   bookingResponseTime: 'within a day',

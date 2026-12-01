@@ -1,6 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import {applyEmmaFeedback,EMMA_FEEDBACK_KEY,applyPhoneBanners,PHONE_BANNERS_KEY} from './emma-feedback';
-import {Pool} from 'pg';
+import {Pool,type PoolClient} from 'pg';
+import {durationFromTreatment,type Busy} from './diary';
 import {withDefaults,type SiteContent} from './site-content';
 import {applyLaunchLayout,LAUNCH_LAYOUT_KEY} from './launch-layout';
 import {summariseChange,HISTORY_KEEP} from './content-history';
@@ -217,8 +218,9 @@ export async function linkClientByEmail(email:string,customerId:number):Promise<
 }
 
 // --- Booking requests (Fresha stays the diary; the app only asks) ---
-export type BookingStatus='new'|'offered'|'confirmed'|'declined';
-export type BookingRequest={id:number;name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;status:BookingStatus;client_id:number|null;customer_id:number|null;created_at:string;handled_at:string|null;short_notice:boolean;appointment_at:string|null;reminder_sent_at:string|null;deposit_pennies:number|null;deposit_status:'due'|'paid'|null;deposit_token:string|null;deposit_checkout_id:string|null;deposit_paid_at:string|null};
+// 'held': booked online, slot kept while they pay the deposit. 'cancelled': Emma cancelled it.
+export type BookingStatus='new'|'offered'|'confirmed'|'declined'|'held'|'cancelled';
+export type BookingRequest={id:number;name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;status:BookingStatus;client_id:number|null;customer_id:number|null;created_at:string;handled_at:string|null;short_notice:boolean;appointment_at:string|null;reminder_sent_at:string|null;deposit_pennies:number|null;deposit_status:'due'|'paid'|null;deposit_token:string|null;deposit_checkout_id:string|null;deposit_paid_at:string|null;hold_until?:string|null;source?:string|null};
 function bookingsReady(){ return once('booking_requests',async()=>{
   await clientsReady(); // client_id references clients(id), which itself needs customers
   await pool().query(`CREATE TABLE IF NOT EXISTS booking_requests (
@@ -249,6 +251,19 @@ function bookingsReady(){ return once('booking_requests',async()=>{
     ADD COLUMN IF NOT EXISTS deposit_checkout_id TEXT,
     ADD COLUMN IF NOT EXISTS deposit_paid_at TIMESTAMPTZ`);
   await pool().query('CREATE UNIQUE INDEX IF NOT EXISTS booking_requests_deposit_token_idx ON booking_requests (deposit_token) WHERE deposit_token IS NOT NULL');
+  // Added Dec 2026: customers book a free time themselves ('online'); the slot is held while they pay.
+  await pool().query(`ALTER TABLE booking_requests
+    ADD COLUMN IF NOT EXISTS hold_until TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS source TEXT`);
+  await pool().query('CREATE INDEX IF NOT EXISTS booking_requests_appointment_idx ON booking_requests (appointment_at) WHERE appointment_at IS NOT NULL');
+  await pool().query(`CREATE TABLE IF NOT EXISTS diary_blocks (
+    id SERIAL PRIMARY KEY,
+    starts_at TIMESTAMPTZ NOT NULL,
+    ends_at TIMESTAMPTZ NOT NULL,
+    note TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    CHECK (ends_at > starts_at))`);
+  await pool().query('CREATE INDEX IF NOT EXISTS diary_blocks_range_idx ON diary_blocks (starts_at, ends_at)');
 })}
 export type NewBookingRequest={name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;customerId:number|null;shortNotice?:boolean};
 export async function createBookingRequest(r:NewBookingRequest):Promise<BookingRequest>{
@@ -278,7 +293,8 @@ export async function listRequestsForCustomer(customerId:number,limit=5):Promise
 export type BookingRow=BookingRequest&{client_name:string|null};
 export async function listBookingRequests(status?:string):Promise<BookingRow[]>{
   await bookingsReady();
-  const where=status&&status!=='all'?'WHERE b.status=$1':'';
+  // Online bookings nobody paid for (hold ran out) are not requests: leave them out.
+  const where=status&&status!=='all'?'WHERE b.status=$1':"WHERE NOT (b.status='held' AND b.hold_until<NOW())";
   const {rows}=await pool().query(
     `SELECT b.*, c.full_name AS client_name FROM booking_requests b
      LEFT JOIN clients c ON c.id=b.client_id ${where}
@@ -351,6 +367,82 @@ export async function shortNoticeList():Promise<BookingRequest[]>{
   const {rows}=await pool().query("SELECT * FROM booking_requests WHERE short_notice AND status IN ('new','offered') ORDER BY created_at DESC LIMIT 20");
   return rows;
 }
+// --- Online diary (see lib/diary.ts for the slot maths) ---
+const DIARY_LOCK=74531; // one booking at a time, so two people can never take the same slot
+// Everything that takes up Emma's time between two instants: confirmed bookings,
+// unexpired holds (someone paying right now) and blocked-out time.
+async function busyBetween(q:Pick<PoolClient,'query'>,from:number,to:number,exceptId?:number):Promise<Busy[]>{
+  const f=new Date(from-24*3600000).toISOString(), t=new Date(to+24*3600000).toISOString();
+  const {rows:b}=await q.query(`SELECT id,treatment,appointment_at FROM booking_requests
+    WHERE appointment_at IS NOT NULL AND appointment_at BETWEEN $1 AND $2 AND id<>$3
+      AND (status='confirmed' OR (status='held' AND hold_until>NOW()))`,[f,t,exceptId??0]);
+  const {rows:k}=await q.query('SELECT starts_at,ends_at FROM diary_blocks WHERE ends_at>$1 AND starts_at<$2',[f,t]);
+  return [
+    ...b.map(r=>{const s=new Date(r.appointment_at).getTime();return {start:s,end:s+durationFromTreatment(r.treatment)*60000}}),
+    ...k.map(r=>({start:new Date(r.starts_at).getTime(),end:new Date(r.ends_at).getTime()})),
+  ];
+}
+export async function diaryBusy(from:number,to:number):Promise<Busy[]>{await bookingsReady();return busyBetween(pool(),from,to)}
+async function locked<T>(fn:(q:PoolClient)=>Promise<T>):Promise<T>{
+  const q=await pool().connect();
+  try{await q.query('BEGIN');await q.query('SELECT pg_advisory_xact_lock($1)',[DIARY_LOCK]);const out=await fn(q);await q.query('COMMIT');return out}
+  catch(e){await q.query('ROLLBACK').catch(()=>{});throw e}
+  finally{q.release()}
+}
+export type NewOnlineBooking={name:string;email:string;phone:string;treatment:string;location:string;at:string;notes:string|null;customerId:number|null;depositPennies:number|null;holdMins:number};
+// Book a slot the customer picked. `stillFree` re-checks the slot against the diary
+// inside the lock. With a card deposit the slot is held until they pay; otherwise
+// it is confirmed straight away. Returns null if someone else got there first.
+export async function createOnlineBooking(r:NewOnlineBooking,stillFree:(busy:Busy[])=>boolean):Promise<BookingRequest|null>{
+  await bookingsReady();
+  const at=Date.parse(r.at);
+  return locked(async q=>{
+    if(!stillFree(await busyBetween(q,at,at)))return null;
+    const {rows:match}=await q.query(`SELECT id FROM clients WHERE ($1<>'' AND phone=$1) OR ($2<>'' AND lower(email)=lower($2)) LIMIT 1`,[r.phone,r.email]);
+    const held=!!r.depositPennies;
+    const {rows}=await q.query(`INSERT INTO booking_requests
+      (name,email,phone,treatment,location,preferences,notes,client_id,customer_id,status,appointment_at,handled_at,source,hold_until,deposit_pennies,deposit_status,deposit_token)
+      VALUES ($1,$2,$3,$4,$5,'Booked online',$6,$7,$8,$9,$10,NOW(),'online',$11,$12,$13,$14) RETURNING *`,
+      [r.name,r.email,r.phone,r.treatment,r.location,r.notes,match[0]?.id??null,r.customerId,held?'held':'confirmed',new Date(at).toISOString(),
+       held?new Date(Date.now()+r.holdMins*60000).toISOString():null,r.depositPennies,held?'due':null,held?randomBytes(18).toString('base64url'):null]);
+    return rows[0] as BookingRequest;
+  });
+}
+// The deposit for a held slot has been paid: confirm it, unless the slot was given
+// away after the hold ran out. Then it goes back to Needs a reply for Emma to sort.
+export async function confirmHeldBooking(id:number,stillFree:(busy:Busy[])=>boolean):Promise<{state:'confirmed'|'clash';booking:BookingRequest}|null>{
+  await bookingsReady();
+  return locked(async q=>{
+    const {rows:[b]}=await q.query("SELECT * FROM booking_requests WHERE id=$1 AND status='held' FOR UPDATE",[id]);
+    if(!b||!b.appointment_at)return null;
+    const at=new Date(b.appointment_at).getTime();
+    const free=new Date(b.hold_until).getTime()>Date.now()||stillFree(await busyBetween(q,at,at,id));
+    const {rows}=free
+      ?await q.query("UPDATE booking_requests SET status='confirmed',hold_until=NULL,handled_at=NOW() WHERE id=$1 RETURNING *",[id])
+      :await q.query("UPDATE booking_requests SET status='new',hold_until=NULL,handled_at=NULL,preferences='Booked online and paid the deposit, but the time was taken while they were paying. Please offer another time.' WHERE id=$1 RETURNING *",[id]);
+    return {state:free?'confirmed':'clash',booking:rows[0] as BookingRequest};
+  });
+}
+export type DiaryEntry={kind:'booking';id:number;at:string;name:string;phone:string;email:string|null;treatment:string;location:string;status:BookingStatus;deposit_status:string|null;deposit_pennies:number|null;hold_until:string|null;source:string|null}
+  |{kind:'block';id:number;at:string;ends_at:string;note:string|null};
+export async function listDiary(from:number,to:number):Promise<DiaryEntry[]>{
+  await bookingsReady();
+  const f=new Date(from).toISOString(), t=new Date(to).toISOString();
+  const {rows:b}=await pool().query(`SELECT id,appointment_at,name,phone,email,treatment,location,status,deposit_status,deposit_pennies,hold_until,source FROM booking_requests
+    WHERE appointment_at>=$1 AND appointment_at<$2 AND (status='confirmed' OR (status='held' AND hold_until>NOW())) ORDER BY appointment_at`,[f,t]);
+  const {rows:k}=await pool().query('SELECT id,starts_at,ends_at,note FROM diary_blocks WHERE ends_at>$1 AND starts_at<$2 ORDER BY starts_at',[f,t]);
+  return [
+    ...b.map(r=>({kind:'booking' as const,id:r.id,at:new Date(r.appointment_at).toISOString(),name:r.name,phone:r.phone,email:r.email,treatment:r.treatment,location:r.location,status:r.status,deposit_status:r.deposit_status,deposit_pennies:r.deposit_pennies,hold_until:r.hold_until,source:r.source})),
+    ...k.map(r=>({kind:'block' as const,id:r.id,at:new Date(r.starts_at).toISOString(),ends_at:new Date(r.ends_at).toISOString(),note:r.note})),
+  ].sort((x,y)=>x.at.localeCompare(y.at));
+}
+export async function addDiaryBlock(start:string,end:string,note:string|null){
+  await bookingsReady();
+  const {rows}=await pool().query('INSERT INTO diary_blocks (starts_at,ends_at,note) VALUES ($1,$2,$3) RETURNING id',[start,end,note]);
+  return rows[0].id as number;
+}
+export async function deleteDiaryBlock(id:number){await bookingsReady();await pool().query('DELETE FROM diary_blocks WHERE id=$1',[id])}
+
 export async function countNewBookingRequests():Promise<number>{
   await bookingsReady();
   const {rows}=await pool().query("SELECT count(*)::int AS n FROM booking_requests WHERE status='new'");
