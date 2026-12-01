@@ -1438,3 +1438,18 @@ body:has(.site-lux){background:var(--lux-ivory)}
 .img-device button.active{background:#0E3B37;color:#fff}
 .img-device-hint{flex-basis:100%;margin:0;font-size:.74rem;color:#425a56}
 .img-device-hint .img-reset{font-size:.74rem}
+/* Deposit pages */
+.pay-page{min-height:70vh;padding:140px 20px 80px;display:flex;justify-content:center}
+.pay-card{max-width:560px;width:100%;background:#fff;border:1px solid var(--lux-line,#e3d9c8);padding:40px 34px;display:flex;flex-direction:column;gap:16px}
+.pay-card h1{font:300 clamp(2rem,4vw,2.6rem)/1.1 var(--lux-display,serif);margin:0;color:var(--lux-ink,#173235)}
+.pay-card p{margin:0;line-height:1.6;color:var(--lux-muted,#5a6663)}
+.pay-card .primary{display:inline-block;text-align:center;width:100%}
+.pay-summary{margin:6px 0;display:grid;gap:10px}
+.pay-summary div{display:grid;grid-template-columns:110px 1fr;gap:10px;border-top:1px solid var(--lux-line,#e3d9c8);padding-top:10px}
+.pay-summary dt{color:var(--lux-muted,#5a6663);font-size:14px}
+.pay-summary dd{margin:0;color:var(--lux-ink,#173235)}
+@media(max-width:600px){.pay-page{padding:110px 14px 60px}.pay-card{padding:28px 20px}}
+.status-paid{background:#dff2e6;color:#14663a}
+.status-due{background:#fdf0dc;color:#8a4b12}
+.pay-setup{display:grid;gap:8px}
+.my-req-pay{display:block;margin-top:6px;font-style:normal;font-weight:600;color:var(--lux-teal,#0E3B37);text-decoration:underline}

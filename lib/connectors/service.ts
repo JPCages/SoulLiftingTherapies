@@ -89,3 +89,17 @@ export async function syncAll():Promise<SyncOutcome[]>{
   for(const c of items.filter(i=>i.connected))out.push(await syncOne(c.id));
   return out;
 }
+
+// The SumUp key and merchant code for taking payments: the connected account,
+// or the earlier Railway variable. Null when SumUp is not connected.
+export async function sumupAccount():Promise<{key:string;merchantCode:string}|null>{
+  const r=await row('sumup');
+  if(r){const c=open<Credentials>(r.sealed);const code=String(r.meta?.merchant_code||'');if(c.key&&code)return {key:String(c.key),merchantCode:code}}
+  const key=envSumUp();
+  if(!key)return null;
+  const m=process.env.SUMUP_MERCHANT_CODE?.trim();
+  if(m)return {key,merchantCode:m};
+  const p=providerById('sumup');
+  const fresh=await p!.connectKey!(key);
+  return {key,merchantCode:String(fresh.meta.merchant_code)};
+}

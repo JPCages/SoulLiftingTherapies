@@ -70,3 +70,18 @@ describe('new content fields stay backward compatible',()=>{
     expect(c.voucherExpiryMonths).toBe(12);
   });
 });
+
+describe('card deposits',()=>{
+  it('works out the deposit method and amount',async()=>{
+    const {depositMode,depositPennies,depositLine}=await import('../lib/reply');
+    expect(depositMode({})).toBe('none');
+    expect(depositMode({depositLink:'https://x.test'})).toBe('link');
+    expect(depositMode({depositMethod:'card'})).toBe('card');
+    expect(depositMode({depositMethod:'link'})).toBe('none');
+    expect(depositPennies({depositAmount:'£10'})).toBe(1000);
+    expect(depositPennies({depositAmount:'£12.50 deposit'})).toBe(1250);
+    expect(depositPennies({depositAmount:''})).toBeNull();
+    expect(depositLine({depositMethod:'card',depositAmount:'£10'})).toBe('');
+    expect(depositLine({depositMethod:'card',depositAmount:'£10'},'https://site.test/pay/abc')).toContain('https://site.test/pay/abc');
+  });
+});

@@ -13,7 +13,7 @@ import Connections from './connections';
 import GoogleProfile from './google-profile';
 import UndoPanel from './undo';
 import VouchersCourses from './vouchers';
-import {formatWhen,depositLine} from '@/lib/reply';
+import {formatWhen,depositLine,depositMode,depositPennies} from '@/lib/reply';
 import RequestCard,{type BookingRow,type BookingStatus} from './request-card';
 import type {SitePuckData} from '@/lib/puck/config';
 
@@ -52,6 +52,8 @@ export default function ContentEditor(){
  const [newCount,setNewCount]=useState(0);
  const [reqFilter,setReqFilter]=useState<'new'|'all'>('new');
  const [reqMsg,setReqMsg]=useState('');
+ const [payCheck,setPayCheck]=useState('');
+ const checkPayments=()=>{setPayCheck('Checking…');fetch('/api/admin/payments').then(r=>r.json()).then(d=>setPayCheck(d.message||d.error||'Could not check')).catch(()=>setPayCheck('Could not check'))};
  const [upcoming,setUpcoming]=useState<BookingRow[]>([]);
  const [shortList,setShortList]=useState<BookingRow[]>([]);
  // Booking alerts: where Emma is emailed about new requests.
@@ -203,8 +205,10 @@ export default function ContentEditor(){
  {content.bookingMode&&content.bookingMode!=='request'&&!/^https:\/\//.test((content.bookingLink||'').trim())&&<p className="hint wide alert-off">Paste the full link, starting https://, or the button will not show.</p>}
  </div>
  <div className="admin-card admin-fields"><h2 className="wide">Deposits and reminders</h2>
- {text('depositLink','Deposit payment link (from SumUp Payment links or your card provider)',true)}{text('depositAmount','Deposit amount, e.g. £10')}
- <p className="hint wide">When you book someone in, the confirmation includes this link so they can pay the deposit to you directly. Leave it blank to not ask for one.</p>
+ <label className="wide">How customers pay a deposit<select value={depositMode(content)} onChange={e=>setContent(c=>({...c,depositMethod:e.target.value as SiteContent['depositMethod']}))}><option value="none">No deposit</option><option value="card">Card payment through my SumUp (automatic)</option><option value="link">A payment link I paste in</option></select></label>
+ {text('depositAmount','Deposit amount, e.g. £10')}
+ {depositMode(content)==='link'&&<>{text('depositLink','Deposit payment link (from SumUp Payment links or your card provider)',true)}<p className="hint wide">When you book someone in, the confirmation includes this link. You check SumUp to see who has paid.</p></>}
+ {depositMode(content)==='card'&&<div className="wide pay-setup"><p className="hint">When you book someone in, their confirmation has a <b>Pay deposit by card</b> button. They pay on SumUp&rsquo;s secure page, the money goes to your SumUp account, and the booking is marked <b>Deposit paid</b> here automatically. You both get an email. Unpaid deposits are included in the reminder the day before.</p>{!depositPennies(content)&&<p className="hint alert-off">Add the deposit amount above, e.g. £10.</p>}<div className="alert-actions"><button type="button" className="img-btn" onClick={checkPayments}>Check SumUp is ready</button><span className="cust-msg">{payCheck}</span></div><p className="hint">Refunds are done in your SumUp account. Remember to <b>Save &amp; publish</b> after changing these.</p></div>}
  <label className="wide toggle"><input type="checkbox" checked={content.remindersEnabled!==false} onChange={e=>setContent(c=>({...c,remindersEnabled:e.target.checked}))}/> Email customers a reminder the day before their appointment</label>
  <p className="hint wide">Only for bookings you have given a day and time, and only if they gave an email address.</p>
  </div></>}
@@ -245,6 +249,6 @@ export default function ContentEditor(){
  <div className="admin-card"><h2>Requests from customers</h2><p className="hint">These are requests, not bookings. Check the time in Fresha, then confirm or decline here so you know what you have dealt with. The customer is told nothing is held until you confirm.</p>
  <div className="req-filter"><button className={reqFilter==='new'?'active':''} onClick={()=>setReqFilter('new')}>Needs a reply{newCount>0?` (${newCount})`:''}</button><button className={reqFilter==='all'?'active':''} onClick={()=>setReqFilter('all')}>All requests</button></div>
  <p className="cust-msg">{reqMsg}</p>
- {requests.length===0?<p className="muted">{reqFilter==='new'?'Nothing waiting. Anything new will appear here.':'No requests yet.'}</p>:<div className="req-list">{requests.map(r=><RequestCard key={r.id} r={r} business={content.businessName} templates={{offer:content.replyOffer||defaultSiteContent.replyOffer!,decline:content.replyDecline||defaultSiteContent.replyDecline!,review:content.replyReview||defaultSiteContent.replyReview!,confirm:content.replyConfirm||defaultSiteContent.replyConfirm!}} deposit={depositLine(content)} reviewUrl={content.googleReviewUrl} onStatus={setRequestStatus} onBooked={row=>{setRequests(rs=>rs.map(x=>x.id===row.id?row:x));fetch('/api/admin/bookings?status=new').then(x=>x.json()).then(d=>{setNewCount(d.newCount??0);setUpcoming(d.upcoming||[]);setShortList(d.shortNotice||[])}).catch(()=>{})}}/>)}</div>}</div></>}
+ {requests.length===0?<p className="muted">{reqFilter==='new'?'Nothing waiting. Anything new will appear here.':'No requests yet.'}</p>:<div className="req-list">{requests.map(r=><RequestCard key={r.id} r={r} business={content.businessName} templates={{offer:content.replyOffer||defaultSiteContent.replyOffer!,decline:content.replyDecline||defaultSiteContent.replyDecline!,review:content.replyReview||defaultSiteContent.replyReview!,confirm:content.replyConfirm||defaultSiteContent.replyConfirm!}} depositFor={row=>depositLine(content,row.deposit_token&&row.deposit_status==='due'?`${location.origin}/pay/${row.deposit_token}`:undefined)} reviewUrl={content.googleReviewUrl} onStatus={setRequestStatus} onBooked={row=>{setRequests(rs=>rs.map(x=>x.id===row.id?row:x));fetch('/api/admin/bookings?status=new').then(x=>x.json()).then(d=>{setNewCount(d.newCount??0);setUpcoming(d.upcoming||[]);setShortList(d.shortNotice||[])}).catch(()=>{})}}/>)}</div>}</div></>}
  </section></main>;
 }

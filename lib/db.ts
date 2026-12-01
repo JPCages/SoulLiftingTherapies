@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import {applyEmmaFeedback,EMMA_FEEDBACK_KEY,applyPhoneBanners,PHONE_BANNERS_KEY} from './emma-feedback';
 import {Pool} from 'pg';
 import {withDefaults,type SiteContent} from './site-content';
@@ -217,7 +218,7 @@ export async function linkClientByEmail(email:string,customerId:number):Promise<
 
 // --- Booking requests (Fresha stays the diary; the app only asks) ---
 export type BookingStatus='new'|'offered'|'confirmed'|'declined';
-export type BookingRequest={id:number;name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;status:BookingStatus;client_id:number|null;customer_id:number|null;created_at:string;handled_at:string|null;short_notice:boolean;appointment_at:string|null;reminder_sent_at:string|null};
+export type BookingRequest={id:number;name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;status:BookingStatus;client_id:number|null;customer_id:number|null;created_at:string;handled_at:string|null;short_notice:boolean;appointment_at:string|null;reminder_sent_at:string|null;deposit_pennies:number|null;deposit_status:'due'|'paid'|null;deposit_token:string|null;deposit_checkout_id:string|null;deposit_paid_at:string|null};
 function bookingsReady(){ return once('booking_requests',async()=>{
   await clientsReady(); // client_id references clients(id), which itself needs customers
   await pool().query(`CREATE TABLE IF NOT EXISTS booking_requests (
@@ -240,6 +241,14 @@ function bookingsReady(){ return once('booking_requests',async()=>{
     ADD COLUMN IF NOT EXISTS short_notice BOOLEAN NOT NULL DEFAULT false,
     ADD COLUMN IF NOT EXISTS appointment_at TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS reminder_sent_at TIMESTAMPTZ`);
+  // Added Dec 2026: card deposits through SumUp.
+  await pool().query(`ALTER TABLE booking_requests
+    ADD COLUMN IF NOT EXISTS deposit_pennies INTEGER,
+    ADD COLUMN IF NOT EXISTS deposit_status TEXT,
+    ADD COLUMN IF NOT EXISTS deposit_token TEXT,
+    ADD COLUMN IF NOT EXISTS deposit_checkout_id TEXT,
+    ADD COLUMN IF NOT EXISTS deposit_paid_at TIMESTAMPTZ`);
+  await pool().query('CREATE UNIQUE INDEX IF NOT EXISTS booking_requests_deposit_token_idx ON booking_requests (deposit_token) WHERE deposit_token IS NOT NULL');
 })}
 export type NewBookingRequest={name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;customerId:number|null;shortNotice?:boolean};
 export async function createBookingRequest(r:NewBookingRequest):Promise<BookingRequest>{
@@ -260,10 +269,10 @@ export async function createBookingRequest(r:NewBookingRequest):Promise<BookingR
 }
 // A signed-in customer's own recent requests, for their account page. Only the
 // fields they need to see; never anyone else's.
-export type CustomerRequest={id:number;treatment:string;location:string;status:BookingStatus;created_at:string;appointment_at:string|null};
+export type CustomerRequest={id:number;treatment:string;location:string;status:BookingStatus;created_at:string;appointment_at:string|null;deposit_status:'due'|'paid'|null;deposit_pennies:number|null;deposit_token:string|null};
 export async function listRequestsForCustomer(customerId:number,limit=5):Promise<CustomerRequest[]>{
   await bookingsReady();
-  const {rows}=await pool().query('SELECT id,treatment,location,status,created_at,appointment_at FROM booking_requests WHERE customer_id=$1 ORDER BY created_at DESC LIMIT $2',[customerId,limit]);
+  const {rows}=await pool().query('SELECT id,treatment,location,status,created_at,appointment_at,deposit_status,deposit_pennies,deposit_token FROM booking_requests WHERE customer_id=$1 ORDER BY created_at DESC LIMIT $2',[customerId,limit]);
   return rows as CustomerRequest[];
 }
 export type BookingRow=BookingRequest&{client_name:string|null};
@@ -284,6 +293,34 @@ export async function setBookingStatus(id:number,status:BookingStatus){
 export async function setAppointment(id:number,at:string|null):Promise<BookingRequest|null>{
   await bookingsReady();
   const {rows}=await pool().query("UPDATE booking_requests SET appointment_at=$2, reminder_sent_at=NULL, status='confirmed', handled_at=NOW() WHERE id=$1 RETURNING *",[id,at]);
+  return rows[0]??null;
+}
+// Card deposits. A booking gets a private pay link when Emma books it in; paying
+// is only recorded after SumUp confirms it (see lib/payments/sumup.ts).
+export async function requireDeposit(id:number,pennies:number):Promise<BookingRequest|null>{
+  await bookingsReady();
+  const token=randomBytes(18).toString('base64url');
+  const {rows}=await pool().query(`UPDATE booking_requests SET deposit_pennies=$2,
+      deposit_token=COALESCE(deposit_token,$3),deposit_status=CASE WHEN deposit_status='paid' THEN 'paid' ELSE 'due' END
+    WHERE id=$1 RETURNING *`,[id,pennies,token]);
+  return rows[0]??null;
+}
+export async function bookingByDepositToken(token:string):Promise<BookingRequest|null>{
+  await bookingsReady();
+  if(!/^[A-Za-z0-9_-]{16,64}$/.test(token))return null;
+  const {rows}=await pool().query('SELECT * FROM booking_requests WHERE deposit_token=$1',[token]);
+  return rows[0]??null;
+}
+export async function bookingByCheckoutId(id:string):Promise<BookingRequest|null>{
+  await bookingsReady();
+  const {rows}=await pool().query('SELECT * FROM booking_requests WHERE deposit_checkout_id=$1',[id]);
+  return rows[0]??null;
+}
+export async function setDepositCheckout(id:number,checkoutId:string){await bookingsReady();await pool().query("UPDATE booking_requests SET deposit_checkout_id=$2 WHERE id=$1 AND deposit_status='due'",[id,checkoutId])}
+// Returns the booking only the first time it is marked paid, so emails go once.
+export async function markDepositPaid(id:number,checkoutId:string):Promise<BookingRequest|null>{
+  await bookingsReady();
+  const {rows}=await pool().query("UPDATE booking_requests SET deposit_status='paid',deposit_paid_at=NOW(),deposit_checkout_id=$2 WHERE id=$1 AND deposit_status='due' RETURNING *",[id,checkoutId]);
   return rows[0]??null;
 }
 export async function getBookingRequest(id:number):Promise<BookingRequest|null>{
