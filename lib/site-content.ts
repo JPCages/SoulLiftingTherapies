@@ -50,6 +50,9 @@ export type SiteContent = {
   bookingMode?: 'request' | 'instant' | 'both'; bookingLink?: string; bookingLinkLabel?: string;
   // Deposit: a payment link from her own card provider, sent with confirmations.
   depositLink?: string; depositAmount?: string;
+  // How the deposit is paid: a link Emma pastes in, or card through her connected SumUp
+  // (each booking gets its own secure pay page). Unset -> 'link' when a link is set.
+  depositMethod?: 'none' | 'link' | 'card';
   replyConfirm?: string;
   // Email reminder the day before a confirmed appointment (on unless switched off).
   remindersEnabled?: boolean;

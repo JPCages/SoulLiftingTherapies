@@ -3,7 +3,7 @@ import {useState} from 'react';
 import {fillReply,replyLinks,shortTreatment,formatWhen,type ReplyKind} from '@/lib/reply';
 
 export type BookingStatus='new'|'offered'|'confirmed'|'declined';
-export type BookingRow={id:number;name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;status:BookingStatus;client_name:string|null;created_at:string;short_notice?:boolean;appointment_at?:string|null};
+export type BookingRow={id:number;name:string;email:string|null;phone:string;treatment:string;location:string;preferences:string;notes:string|null;status:BookingStatus;client_name:string|null;created_at:string;short_notice?:boolean;appointment_at?:string|null;deposit_status?:'due'|'paid'|null;deposit_pennies?:number|null;deposit_token?:string|null};
 
 const STATUS_LABEL:Record<BookingStatus,string>={new:'Needs a reply',offered:'Replied, waiting',confirmed:'Confirmed',declined:'Could not fit in'};
 // datetime-local wants "YYYY-MM-DDTHH:MM" in the browser's own time (Emma's, in the UK).
@@ -13,11 +13,11 @@ const whenText=(iso:string)=>{const d=new Date(iso);return d.toLocaleDateString(
 // One booking request on Emma's desk. She picks a ready-written reply, edits it
 // (the time is left for her to fill in), and sends it by WhatsApp, text or email.
 // Sending marks the request, so the list keeps up without an extra tap.
-export default function RequestCard({r,templates,business,onStatus,onBooked,reviewUrl,deposit=''}:{
+export default function RequestCard({r,templates,business,onStatus,onBooked,reviewUrl,depositFor=()=>''}:{
   r:BookingRow;
   templates:{offer:string;decline:string;review:string;confirm:string};
   reviewUrl?:string;
-  deposit?:string;
+  depositFor?:(row:BookingRow)=>string;
   business:string;
   onStatus:(id:number,status:BookingStatus)=>void;
   onBooked?:(row:BookingRow,note:string)=>void;
@@ -28,7 +28,7 @@ export default function RequestCard({r,templates,business,onStatus,onBooked,revi
   const [notify,setNotify]=useState(!!r.email);
   const [busy,setBusy]=useState(false);
   const [note,setNote]=useState('');
-  const fill=(k:ReplyKind,when?:string|null)=>fillReply(template(k),r,business,'',{when:when?formatWhen(when):undefined,deposit});
+  const fill=(k:ReplyKind,when?:string|null,row:BookingRow=r)=>fillReply(template(k),row,business,'',{when:when?formatWhen(when):undefined,deposit:depositFor(row)});
   const [message,setMessage]=useState(()=>fill('offer'));
   const [open,setOpen]=useState(r.status==='new');
   const pick=(k:ReplyKind)=>{setKind(k);setMessage(fill(k,k==='confirm'?r.appointment_at:null))};
@@ -42,13 +42,13 @@ export default function RequestCard({r,templates,business,onStatus,onBooked,revi
     setBusy(false);
     if(!res.ok){setNote(out.error||'Could not save that.');return}
     const msg=out.emailed==='sent'?'Booked. Confirmation emailed, and a reminder goes the day before.':out.emailed==='failed'?'Booked, but the email did not send. Send the message below instead.':'Booked. Send them the message below.';
-    setNote(msg);setMessage(fill('confirm',out.request.appointment_at));
+    setNote(msg);setMessage(fill('confirm',out.request.appointment_at,{...r,...out.request}));
     onBooked?.({...r,...out.request,client_name:r.client_name},msg);
   }
   const review=reviewUrl?replyLinks(r,fillReply(templates.review,r,business,reviewUrl),'Thank you'):null;
 
   return <article className={r.status==='new'?'req is-new':'req'}>
-    <div className="req-head"><b>{r.name}</b><span className={'status-tag status-'+r.status}>{STATUS_LABEL[r.status]}</span><span className="req-when">{whenText(r.created_at)}</span>{r.short_notice&&<span className="status-tag status-short">Short notice OK</span>}</div>
+    <div className="req-head"><b>{r.name}</b><span className={'status-tag status-'+r.status}>{STATUS_LABEL[r.status]}</span><span className="req-when">{whenText(r.created_at)}</span>{r.short_notice&&<span className="status-tag status-short">Short notice OK</span>}{r.deposit_status==='paid'&&<span className="status-tag status-paid">Deposit paid{r.deposit_pennies?` £${(r.deposit_pennies/100).toFixed(r.deposit_pennies%100?2:0)}`:''}</span>}{r.deposit_status==='due'&&<span className="status-tag status-due">Deposit due</span>}</div>
     <div className="req-body">
       <span><b>Treatment:</b> {r.treatment}</span>
       <span><b>Where:</b> {r.location}</span>
@@ -57,6 +57,7 @@ export default function RequestCard({r,templates,business,onStatus,onBooked,revi
       <span><b>Contact:</b> <a href={'tel:'+r.phone.replace(/\s/g,'')}>{r.phone}</a>{r.email?<> · <a href={'mailto:'+r.email}>{r.email}</a></>:null}</span>
       {r.client_name&&<span><b>On your client list as:</b> {r.client_name}</span>}
       {r.status==='confirmed'&&r.appointment_at&&<span className="req-booked"><b>Booked:</b> {formatWhen(r.appointment_at)}</span>}
+      {r.deposit_status==='due'&&r.deposit_token&&<span className="req-deposit"><b>Deposit:</b> not paid yet · <button type="button" className="img-reset" onClick={()=>{navigator.clipboard?.writeText(`${location.origin}/pay/${r.deposit_token}`);setNote('Pay link copied.')}}>Copy their pay link</button></span>}
     </div>
     {open?<div className="req-reply">
       <div className="req-kind" role="radiogroup" aria-label="Which reply">
@@ -66,7 +67,7 @@ export default function RequestCard({r,templates,business,onStatus,onBooked,revi
       </div>
       {kind==='confirm'&&<div className="req-book">
         <label>Day and time<input type="datetime-local" value={at} onChange={e=>setAt(e.target.value)}/></label>
-        {r.email&&<label className="toggle"><input type="checkbox" checked={notify} onChange={e=>setNotify(e.target.checked)}/> Email them the confirmation{deposit?' and deposit link':''}</label>}
+        {r.email&&<label className="toggle"><input type="checkbox" checked={notify} onChange={e=>setNotify(e.target.checked)}/> Email them the confirmation{depositFor({...r,deposit_status:'due',deposit_token:'x'})?' and deposit link':''}</label>}
         <button type="button" className="img-btn" disabled={busy} onClick={book}>{busy?'Saving…':'Confirm booking'}</button>
         {note&&<p className="req-hint">{note}</p>}
       </div>}

@@ -1,5 +1,6 @@
 import {isAdmin} from '@/lib/auth';
-import {listBookingRequests,setBookingStatus,countNewBookingRequests,setAppointment,upcomingAppointments,shortNoticeList,type BookingStatus} from '@/lib/db';
+import {listBookingRequests,setBookingStatus,countNewBookingRequests,setAppointment,upcomingAppointments,shortNoticeList,requireDeposit,readSiteContent,type BookingStatus} from '@/lib/db';
+import {depositMode,depositPennies} from '@/lib/reply';
 import {sendAppointmentConfirmation} from '@/lib/booking-alerts';
 
 const STATUSES:BookingStatus[]=['new','offered','confirmed','declined'];
@@ -27,8 +28,11 @@ export async function PUT(request:Request){
       if(Number.isNaN(d.getTime()))return Response.json({error:'That date and time does not look right.'},{status:400});
       at=d.toISOString();
     }
-    const row=await setAppointment(id,at);
+    let row=await setAppointment(id,at);
     if(!row)return Response.json({error:'Unknown request'},{status:404});
+    // Card deposits: this booking gets its own secure pay page.
+    const c=await readSiteContent();const pennies=depositPennies(c);
+    if(at&&depositMode(c)==='card'&&pennies)row=(await requireDeposit(id,pennies))??row;
     let emailed:'sent'|'no-email'|'failed'|'off'='off';
     if(body.notify&&at){
       const r=await sendAppointmentConfirmation(row).catch(e=>({ok:false as const,reason:'failed' as const,detail:String(e)}));
