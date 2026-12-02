@@ -7,6 +7,8 @@ import {rewardStatus} from '@/lib/loyalty';
 import SiteHeader from '../site-header';
 import SiteFooter from '../site-footer';
 import Image from 'next/image';
+import DeleteAccount from './delete-account';
+import {legalLive} from '@/lib/legal';
 
 type MyRequest={id:number;treatment:string;location:string;status:'new'|'offered'|'confirmed'|'declined'|'held'|'cancelled';created_at:string;appointment_at?:string|null;deposit_status?:'due'|'paid'|null;deposit_token?:string|null};
 type MyCourse={id:number;title:string;sessions_total:number;sessions_used:number;expires_on:string|null};
@@ -41,5 +43,5 @@ export default function Account(){
     <input ref={input} type="file" accept="image/*" multiple hidden onChange={e=>{addPhotos(e.target.files);e.target.value=''}}/>
     <button className="photo-add" onClick={()=>input.current?.click()}>＋ Add a private progress photo</button>
     {photos.length>0&&<p className="journey-note">These photos stay on this device only for now. Saving them to your account is coming soon.</p>}
-  </section></>}<nav className="bottomnav"><a href="/account">⌂<span>Home</span></a><a href="/services">♧<span>Treatments</span></a><a href="/account">✦<span>Rewards</span></a><a href="/book">▣<span>Bookings</span></a><button className="navbtn" onClick={signOut}>♙<span>Sign out</span></button></nav><SiteFooter content={content} desktopOnly/></main>;
+  </section></>}<DeleteAccount privacyLive={legalLive(content)}/><nav className="bottomnav"><a href="/account">⌂<span>Home</span></a><a href="/services">♧<span>Treatments</span></a><a href="/account">✦<span>Rewards</span></a><a href="/book">▣<span>Bookings</span></a><button className="navbtn" onClick={signOut}>♙<span>Sign out</span></button></nav><SiteFooter content={content} desktopOnly/></main>;
 }

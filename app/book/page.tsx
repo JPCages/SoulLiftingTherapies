@@ -6,6 +6,7 @@ import SiteFooter from '../site-footer';
 import PageHero from '../page-hero';
 import { safePayLink } from "@/lib/vouchers";
 import SlotPicker from "./slot-picker";
+import { legalLive } from "@/lib/legal";
 
 // Quick picks save typing on a phone; whatever is ticked is folded into one
 // preferences line alongside anything the customer writes themselves.
@@ -130,6 +131,7 @@ export default function Book() {
       </fieldset>
 
       {error && <p className="login-error">{error}</p>}
+      {legalLive(copy) && <p className="note legal-note">See how we use your details in our <a href="/privacy" target="_blank">privacy policy</a>.</p>}
       <button className="primary" disabled={busy}>{busy ? 'Sending…' : 'Send request to Emma'}</button>
       <p className="booking-contact">Prefer to talk? Call or text <a href={`tel:${copy.phone.replace(/\s/g, '')}`}>{copy.phone}</a>.</p>
     </form>}

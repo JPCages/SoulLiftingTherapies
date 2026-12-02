@@ -14,14 +14,15 @@ import GoogleProfile from './google-profile';
 import UndoPanel from './undo';
 import VouchersCourses from './vouchers';
 import Diary from './diary';
+import LegalEditor from './legal';
 import {formatWhen,depositLine,depositMode,depositPennies} from '@/lib/reply';
 import RequestCard,{type BookingRow,type BookingStatus} from './request-card';
 import type {SitePuckData} from '@/lib/puck/config';
 
 const blankService:Service={name:'New treatment',price:'£0',duration:'30 minutes',description:'',note:''};
-type Section='todo'|'overview'|'money'|'connections'|'google'|'homepage'|'services'|'account'|'booking'|'login'|'locations'|'loyalty'|'clients'|'requests'|'diary'|'vouchers';
-const NAV:[Section,string][]=[['overview','Today'],['todo','To do'],['homepage','Homepage'],['services','Treatments'],['account','Customer app'],['booking','Booking'],['login','Sign-in page'],['locations','Business details'],['loyalty','Loyalty & customers'],['money','Money'],['connections','Connections'],['google','Google profile'],['clients','Client list'],['requests','Booking requests'],['diary','Diary'],['vouchers','Vouchers & courses']];
-const TITLE:Record<Section,string>={todo:'Your launch to-do list',overview:'Today',money:'Money',connections:'Connections',google:'Your Google profile',homepage:'Edit homepage',services:'Treatment catalogue',account:'Customer app',booking:'Booking page',login:'Sign-in page',locations:'Business details',loyalty:'Loyalty & customers',clients:'Client list',requests:'Booking requests',diary:'Your diary',vouchers:'Vouchers & courses'};
+type Section='todo'|'overview'|'money'|'connections'|'google'|'homepage'|'services'|'account'|'booking'|'login'|'locations'|'loyalty'|'clients'|'requests'|'diary'|'vouchers'|'legal';
+const NAV:[Section,string][]=[['overview','Today'],['todo','To do'],['homepage','Homepage'],['services','Treatments'],['account','Customer app'],['booking','Booking'],['login','Sign-in page'],['locations','Business details'],['legal','Privacy & terms'],['loyalty','Loyalty & customers'],['money','Money'],['connections','Connections'],['google','Google profile'],['clients','Client list'],['requests','Booking requests'],['diary','Diary'],['vouchers','Vouchers & courses']];
+const TITLE:Record<Section,string>={todo:'Your launch to-do list',overview:'Today',money:'Money',connections:'Connections',google:'Your Google profile',homepage:'Edit homepage',services:'Treatment catalogue',account:'Customer app',booking:'Booking page',login:'Sign-in page',locations:'Business details',loyalty:'Loyalty & customers',clients:'Client list',requests:'Booking requests',diary:'Your diary',legal:'Privacy policy and terms',vouchers:'Vouchers & courses'};
 // On phones the four things Emma does most sit in a bar at the bottom; the rest are under More.
 const PHONE_BAR:[Section,string][]=[['overview','Today'],['requests','Requests'],['diary','Diary'],['services','Treatments']];
 type CustomerRow={id:number;name:string;email:string;balance:number;total_spent_pennies:number};
@@ -141,7 +142,8 @@ export default function ContentEditor(){
  const put=async(doc:SiteContent)=>{
   setStatus('Saving…');
   const r=await fetch('/api/content',{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(doc)});
-  setStatus(r.ok?'Changes published':'Could not save — please sign in again');
+  const err=r.ok?null:await r.json().then(d=>d?.error as string|undefined).catch(()=>undefined);
+  setStatus(r.ok?'Changes published':err&&r.status===400?err:'Could not save — please sign in again');
   if(r.ok)setSaved(JSON.stringify(doc));
   return r.ok;
  };
@@ -177,7 +179,7 @@ export default function ContentEditor(){
  const numField=(k:keyof SiteContent,label:string)=><label key={k}>{label}<input type="number" min={1} value={(content[k] as number|undefined)??''} onChange={e=>setNum(k,e.target.value)}/></label>;
 
  return <main className="admin-shell"><aside className="admin-sidebar"><Link className="admin-brand" href="/" aria-label="Soul Lifting Therapies"><span className="brand-mark emblem"><NextImage src="/brand/logo-emblem.webp" alt="Soul Lifting Therapies" width={800} height={800}/></span></Link><nav>{NAV.map(([x,label])=><button className={section===x?'active':''} onClick={()=>setSection(x)} key={x}>{label}{x==='requests'&&newCount>0&&<span className="nav-badge">{newCount}</span>}</button>)}</nav><a href="/services">View customer app ↗</a></aside><nav className="admin-phonebar" aria-label="Desk">{PHONE_BAR.map(([x,label])=><button type="button" className={section===x&&!more?'active':''} onClick={()=>setSection(x)} key={x}>{label}{x==='requests'&&newCount>0&&<span className="nav-badge">{newCount}</span>}</button>)}<button type="button" className={more?'active':''} aria-expanded={more} onClick={()=>setMore(m=>!m)}>More</button></nav>{more&&<div className="admin-more" role="dialog" aria-label="More">{NAV.filter(([x])=>!PHONE_BAR.some(([y])=>y===x)).map(([x,label])=><button type="button" className={section===x?'active':''} onClick={()=>setSection(x)} key={x}>{label}</button>)}<Link href="/">View the website ↗</Link></div>}<section className="admin-workspace">{dirty&&!['homepage','requests','todo','overview','clients','money','google','connections','vouchers'].includes(section)&&<div className="admin-dirtybar" role="status"><span>Changes not live yet</span><button onClick={save} disabled={status==='Saving…'}>{status==='Saving…'?'Saving…':'Save & publish'}</button></div>}<header><div><p className="eyebrow">Emma’s admin</p><h1>{TITLE[section]}</h1></div><div className="admin-save"><span className={dirty&&status!=='Saving…'?'is-dirty':''}>{dirty&&status!=='Saving…'?'You have changes that are not live yet':status}</span>{!['homepage','requests','todo','overview','clients','money','google','connections','vouchers'].includes(section)&&<button onClick={save} className={dirty?'is-dirty':''}>Save &amp; publish</button>}</div></header>
- {['overview','services','account','booking','login','locations','loyalty','homepage','diary'].includes(section)&&<UndoPanel refreshKey={saved} onRestored={()=>{loadContent();setStatus('')}}/>}
+ {['overview','services','account','booking','login','locations','loyalty','homepage','diary','legal'].includes(section)&&<UndoPanel refreshKey={saved} onRestored={()=>{loadContent();setStatus('')}}/>}
 
  {section==='todo'&&<TodoList key={`${content.horncastleHours??''}|${content.woodhallHours??''}`} content={content} onSavePatch={savePatch} go={(sec,anchor)=>{setSection(sec as Section);if(anchor?.startsWith('card-')){const ci=Number(anchor.slice(5));setOpenCats(o=>o.includes(ci)?o:[...o,ci])}if(anchor)setTimeout(()=>document.getElementById(anchor)?.scrollIntoView({behavior:'smooth',block:'center'}),150)}}/>}
  {section==='money'&&<MoneyView go={x=>setSection(x as Section)}/>}
@@ -241,6 +243,7 @@ export default function ContentEditor(){
  </div></>}
 
  {section==='diary'&&<Diary content={content} setContent={setContent}/>}
+ {section==='legal'&&<LegalEditor content={content} setContent={setContent}/>}
  {section==='requests'&&<><div className="admin-card admin-fields alert-card"><h2 className="wide">Booking alerts</h2>
  {alert&&!alert.configured&&<p className="hint wide alert-off">Email is not switched on yet. Requests still arrive here; JP is setting up the email side.</p>}
  {alert?.lastError&&<p className="hint wide alert-off alert-err"><b>Alerts stopped sending</b> on {new Date(alert.lastError.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}. {alert.lastError.message} Requests are still saved here. Tell JP, then press Send me a test to check it is fixed.</p>}

@@ -1498,3 +1498,25 @@ body:has(.site-lux){background:var(--lux-ivory)}
 .fresha-link .feed-url{display:block;margin:6px 0;padding:8px 10px;background:#f4efe6;border-radius:6px;font:12px/1.4 ui-monospace,Menlo,monospace;word-break:break-all}
 .diary-list li.diary-fresha{background:#eef3f2}
 .todo-welcome{margin:0 0 10px;padding:12px 14px;background:#fff6e0;border-left:3px solid #b08d57;border-radius:6px;font-size:15px}
+
+/* Legal pages (Dec 2026) */
+.legal-page{padding:40px 16px 64px;background:var(--lux-ivory,#fbf8f1)}
+.legal-page article{max-width:760px;margin:0 auto;color:var(--lux-ink,#173235);font:400 16px/1.7 var(--lux-body,inherit)}
+.legal-page h1{font:400 clamp(34px,6vw,52px)/1.1 var(--lux-display,inherit);margin:6px 0 24px}
+.legal-page h2{font:500 22px/1.3 var(--lux-display,inherit);margin:32px 0 8px}
+.legal-page ul{padding-left:20px}
+.legal-page li{margin:4px 0}
+.legal-page a,.legal-note a,.agree a{color:var(--lux-teal,#0b4a45);text-decoration:underline}
+.legal-other{margin-top:36px;border-top:1px solid var(--lux-line,#e3d9c8);padding-top:16px}
+.lux-foot-legal{display:inline-flex;gap:16px;margin-left:16px}
+.lux-foot-legal a{color:inherit}
+.check-line.agree{display:flex;gap:8px;align-items:flex-start;font-size:14px;text-align:left}
+.legal-edit textarea{width:100%;min-height:420px;font:14px/1.55 ui-monospace,Menlo,monospace;padding:12px;border:1px solid #d9cfbf;border-radius:8px;background:#fff}
+.legal-gaps{margin:0 0 10px;padding:10px 12px;background:#fff6e0;border-radius:6px;font-size:14px}
+.legal-gaps summary{cursor:pointer;font-weight:600}
+.delete-account{max-width:720px;margin:28px auto 96px;padding:18px 16px;border-top:1px solid var(--lux-line,#e3d9c8);font-size:14px;color:var(--lux-muted,#5a6663)}
+.delete-account form{display:grid;gap:10px;margin-top:8px}
+.delete-account label{display:grid;gap:6px;color:var(--lux-ink,#173235)}
+.delete-account input{min-height:44px;padding:8px 10px;border:1px solid var(--lux-line,#cdc2b2);font:inherit}
+.delete-account .danger{background:#8a2a20;color:#fff;border:0;padding:12px 18px;font:600 14px/1 var(--lux-body,inherit);cursor:pointer}
+.delete-actions{display:flex;gap:16px;align-items:center;flex-wrap:wrap}

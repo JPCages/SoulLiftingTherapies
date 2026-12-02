@@ -5,6 +5,7 @@ import Pic from '../pic';
 import SiteHeader from '../site-header';
 import SiteFooter from '../site-footer';
 import Image from 'next/image';
+import {legalLive} from '@/lib/legal';
 
 export default function Login(){
   const [content,setContent]=useState<SiteContent>(defaultSiteContent);
@@ -19,7 +20,7 @@ export default function Login(){
     const data=new FormData(e.currentTarget);
     const endpoint=mode==='register'?'/api/auth/register':'/api/auth/login';
     const body=mode==='register'
-      ? {name:data.get('name'),email:data.get('email'),password:data.get('password')}
+      ? {name:data.get('name'),email:data.get('email'),password:data.get('password'),agree:data.get('agree')==='on'}
       : {email:data.get('email'),password:data.get('password')};
     const r=await fetch(endpoint,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});
     const out=await r.json().catch(()=>({}));
@@ -37,6 +38,7 @@ export default function Login(){
       {mode==='register'&&<label>Your name<input name="name" type="text" required autoComplete="name"/></label>}
       <label>Email address<input name="email" type="email" required autoComplete="email"/></label>
       <label>Password<input name="password" type="password" required autoComplete={mode==='register'?'new-password':'current-password'} minLength={mode==='register'?8:undefined}/></label>
+      {mode==='register'&&legalLive(content)&&<label className="check-line agree"><input type="checkbox" name="agree" required/> <span>I agree to the <a href="/terms" target="_blank">terms</a> and have read the <a href="/privacy" target="_blank">privacy policy</a>.</span></label>}
       {error&&<p className="login-error">{error}</p>}
       <button className="primary" disabled={busy}>{busy?'Please wait…':mode==='register'?'Create account':'Sign in'}</button>
     </form>
