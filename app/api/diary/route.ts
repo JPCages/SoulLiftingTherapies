@@ -5,6 +5,9 @@ import {clientIp,createRateLimiter} from '@/lib/rate-limit';
 import {diarySettings,durationMinutes,freeDays,isFree,LOCATIONS} from '@/lib/diary';
 import {depositMode,depositPennies} from '@/lib/reply';
 import {onlineBookingEmails} from '@/lib/payments/notify';
+import {freshaBusy} from '@/lib/fresha';
+
+const PAUSED='Online booking is paused for a moment. Please send Emma a request below, or call her.';
 
 export const dynamic='force-dynamic';
 // Per-IP throttle on successful bookings: 6 per hour.
@@ -26,7 +29,10 @@ export async function GET(request:Request){
   if(off)return Response.json({error:'Online booking is switched off.'},{status:404});
   if(!svc)return Response.json({error:'Please choose a treatment.'},{status:400});
   const now=Date.now();
-  const busy=await diaryBusy(now,now+(settings.aheadDays+1)*86400000);
+  // Fresha appointments, when Emma has linked Fresha, count as busy too.
+  const fresha=await freshaBusy();
+  if(!fresha.ok)return Response.json({days:[],locations:[...new Set(settings.hours.map(h=>h.location))],error:PAUSED},{headers:{'cache-control':'no-store'}});
+  const busy=[...await diaryBusy(now,now+(settings.aheadDays+1)*86400000),...fresha.events];
   const days=freeDays(clean(q.get('location'),40)||'Either',durationMinutes(svc.duration),settings,busy,now);
   return Response.json({days,locations:[...new Set(settings.hours.map(h=>h.location))]},{headers:{'cache-control':'no-store'}});
 }
@@ -48,10 +54,12 @@ export async function POST(request:Request){
   if(!svc)return Response.json({error:'Please choose a treatment.'},{status:400});
   if(limiter.isLimited(clientIp(request)))return Response.json({error:'That is several bookings already. Please call or text Emma.'},{status:429});
   const duration=durationMinutes(svc.duration);
+  const fresha=await freshaBusy(true); // read Fresha fresh, right before booking
+  if(!fresha.ok)return Response.json({error:PAUSED},{status:503});
   const card=depositMode(c)==='card'?depositPennies(c):null;
   const b=await createOnlineBooking({name,email,phone,location,at,notes:notes||null,customerId:await currentCustomerId().catch(()=>null),
     treatment:`${svc.name} (${svc.price}, ${svc.duration})`,depositPennies:card,holdMins:settings.holdMins},
-    busy=>isFree(at,location,duration,settings,busy,Date.now()));
+    busy=>isFree(at,location,duration,settings,[...busy,...fresha.events],Date.now()));
   if(!b)return Response.json({error:'Sorry, that time has just gone. Please pick another.',taken:true},{status:409});
   limiter.record(clientIp(request));
   if(b.status==='held')return Response.json({ok:true,pay:`/pay/${b.deposit_token}`});
