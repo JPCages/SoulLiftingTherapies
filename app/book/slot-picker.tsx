@@ -2,6 +2,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import type { SiteContent } from "@/lib/site-content";
 import { depositMode, depositPennies } from "@/lib/reply";
+import { legalLive } from "@/lib/legal";
 
 type Slot = { at: string; time: string; location: string };
 type Day = { date: string; label: string; slots: Slot[] };
@@ -121,6 +122,7 @@ export default function SlotPicker({ copy, prefill }: { copy: SiteContent; prefi
     </fieldset>}
 
     {(error || loadError) && <p className="login-error">{error || loadError}</p>}
+    {slot && legalLive(copy) && <p className="note legal-note">By booking you agree to our <a href="/terms" target="_blank">terms</a>, including the cancellation policy. See how we use your details in our <a href="/privacy" target="_blank">privacy policy</a>.</p>}
     {slot && <button className="primary" disabled={busy}>{busy ? (card ? 'Taking you to payment…' : 'Booking…') : card ? `Pay ${pounds(card)} deposit and book` : 'Book this time'}</button>}
   </form>;
 }

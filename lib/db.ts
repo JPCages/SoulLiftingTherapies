@@ -105,10 +105,14 @@ export async function readImage(id:string):Promise<{mime:string;data:Buffer}|nul
 
 // --- Customer accounts ---
 export type Customer={id:number;name:string;email:string;password_hash:string;created_at:string};
-function customersReady(){return once('customers',async()=>{await pool().query('CREATE TABLE IF NOT EXISTS customers (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())')})}
-export async function createCustomer(name:string,email:string,passwordHash:string):Promise<Customer>{
+function customersReady(){return once('customers',async()=>{
+  await pool().query('CREATE TABLE IF NOT EXISTS customers (id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW())');
+  // Added Dec 2026: when the customer agreed to the published terms and privacy policy.
+  await pool().query('ALTER TABLE customers ADD COLUMN IF NOT EXISTS terms_accepted_at TIMESTAMPTZ');
+})}
+export async function createCustomer(name:string,email:string,passwordHash:string,agreedToTerms=false):Promise<Customer>{
   await customersReady();
-  const {rows}=await pool().query('INSERT INTO customers(name,email,password_hash) VALUES($1,$2,$3) RETURNING *',[name,email.toLowerCase(),passwordHash]);
+  const {rows}=await pool().query('INSERT INTO customers(name,email,password_hash,terms_accepted_at) VALUES($1,$2,$3,CASE WHEN $4 THEN NOW() END) RETURNING *',[name,email.toLowerCase(),passwordHash,agreedToTerms]);
   return rows[0] as Customer;
 }
 export async function getCustomerByEmail(email:string):Promise<Customer|null>{
@@ -120,6 +124,29 @@ export async function getCustomerById(id:number):Promise<Customer|null>{
   await customersReady();
   const {rows}=await pool().query('SELECT * FROM customers WHERE id=$1',[id]);
   return (rows[0] as Customer)??null;
+}
+
+// A customer deletes their own account. Their login, points and account go;
+// bookings they made while signed in stay as anonymous records (no name, email,
+// phone or notes) so the salon's books still add up. Emma's own client record,
+// if she had one, is her business record and is only unlinked. Refused while an
+// appointment is still coming up, so nobody is left with a booking nobody can trace.
+export async function deleteCustomerAccount(id:number):Promise<{ok:true;name:string;email:string}|{ok:false;upcoming:string}>{
+  await customersReady();await bookingsReady();await pointsReady();
+  const q=await pool().connect();
+  try{
+    await q.query('BEGIN');
+    const {rows:[c]}=await q.query('SELECT name,email FROM customers WHERE id=$1 FOR UPDATE',[id]);
+    if(!c){await q.query('ROLLBACK');return {ok:true,name:'',email:''}}
+    const {rows:up}=await q.query("SELECT appointment_at FROM booking_requests WHERE customer_id=$1 AND appointment_at>NOW() AND (status='confirmed' OR (status='held' AND hold_until>NOW())) ORDER BY appointment_at LIMIT 1",[id]);
+    if(up[0]){await q.query('ROLLBACK');return {ok:false,upcoming:new Date(up[0].appointment_at).toISOString()}}
+    await q.query(`UPDATE booking_requests SET customer_id=NULL,name='Deleted customer',email=NULL,phone='',notes=NULL,
+      preferences='Removed at the customer''s request',deposit_token=NULL WHERE customer_id=$1`,[id]);
+    await q.query('DELETE FROM customers WHERE id=$1',[id]); // points go with it (ON DELETE CASCADE); courses and client records are unlinked
+    await q.query('COMMIT');
+    return {ok:true,name:c.name,email:c.email};
+  }catch(e){await q.query('ROLLBACK').catch(()=>{});throw e}
+  finally{q.release()}
 }
 
 // --- Loyalty points ledger (balance = sum of events; redemptions are negative) ---

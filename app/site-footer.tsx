@@ -1,6 +1,7 @@
 'use client';
 import Image from 'next/image';
 import type {SiteContent} from '@/lib/site-content';
+import {legalLive} from '@/lib/legal';
 
 // The same footer on every page. On the app-style pages (treatments, account)
 // it is hidden on phones, where the fixed bottom nav already does this job.
@@ -31,7 +32,7 @@ export default function SiteFooter({content,desktopOnly=false}:{content:SiteCont
           {social.map(([label,href])=><a key={label} href={href} target="_blank" rel="noopener">{label}</a>)}
         </div>}
       </div>
-      <div className="lux-foot-base"><span>© {new Date().getFullYear()} {c.businessName}</span></div>
+      <div className="lux-foot-base"><span>© {new Date().getFullYear()} {c.businessName}</span>{legalLive(c)&&<span className="lux-foot-legal"><a href="/privacy">Privacy policy</a><a href="/terms">Terms</a></span>}</div>
     </div>
   </footer>;
 }

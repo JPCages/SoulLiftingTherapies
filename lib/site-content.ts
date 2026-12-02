@@ -60,6 +60,9 @@ export type SiteContent = {
   // How the deposit is paid: a link Emma pastes in, or card through her connected SumUp
   // (each booking gets its own secure pay page). Unset -> 'link' when a link is set.
   depositMethod?: 'none' | 'link' | 'card';
+  // Legal pages (lib/legal.ts). Drafts stay private until legalPublished is set and
+  // nothing is left to fill in; then /privacy and /terms go live and are linked.
+  privacyPolicy?: string; termsText?: string; legalPublished?: boolean;
   replyConfirm?: string;
   // Email reminder the day before a confirmed appointment (on unless switched off).
   remindersEnabled?: boolean;
@@ -220,7 +223,10 @@ export const defaultSiteContent: SiteContent = {
 // What the public sees: the same content without any treatment Emma has hidden.
 // The portal asks for everything; every public page gets this.
 export function publicContent(c: SiteContent): SiteContent {
-  return { ...c, categories: c.categories.map(cat => ({ ...cat, services: cat.services.filter(s => !s.hidden) })) };
+  const out = { ...c, categories: c.categories.map(cat => ({ ...cat, services: cat.services.filter(s => !s.hidden) })) };
+  // Unpublished legal drafts are not public.
+  if (out.legalPublished !== true) { delete out.privacyPolicy; delete out.termsText; }
+  return out;
 }
 
 export function withDefaults(stored?: Partial<SiteContent> | null): SiteContent {
