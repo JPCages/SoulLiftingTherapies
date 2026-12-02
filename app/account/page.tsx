@@ -8,11 +8,11 @@ import SiteHeader from '../site-header';
 import SiteFooter from '../site-footer';
 import Image from 'next/image';
 
-type MyRequest={id:number;treatment:string;location:string;status:'new'|'offered'|'confirmed'|'declined';created_at:string;appointment_at?:string|null;deposit_status?:'due'|'paid'|null;deposit_token?:string|null};
+type MyRequest={id:number;treatment:string;location:string;status:'new'|'offered'|'confirmed'|'declined'|'held'|'cancelled';created_at:string;appointment_at?:string|null;deposit_status?:'due'|'paid'|null;deposit_token?:string|null};
 type MyCourse={id:number;title:string;sessions_total:number;sessions_used:number;expires_on:string|null};
 type Me={role:'admin'|'customer'|null;name?:string;points?:number;requests?:MyRequest[];courses?:MyCourse[]};
 // How each request reads to the customer. Emma marks these on her desk.
-const STATUS_TEXT:Record<MyRequest['status'],string>={new:'Waiting for Emma',offered:'Emma has replied',confirmed:'Confirmed',declined:'Emma could not fit this in'};
+const STATUS_TEXT:Record<MyRequest['status'],string>={new:'Waiting for Emma',offered:'Emma has replied',confirmed:'Confirmed',declined:'Emma could not fit this in',held:'Waiting for your deposit',cancelled:'Cancelled'};
 
 export default function Account(){
   const [content,setContent]=useState<SiteContent>(defaultSiteContent);

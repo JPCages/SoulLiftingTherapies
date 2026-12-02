@@ -5,6 +5,7 @@ import SiteHeader from '../site-header';
 import SiteFooter from '../site-footer';
 import PageHero from '../page-hero';
 import { safePayLink } from "@/lib/vouchers";
+import SlotPicker from "./slot-picker";
 
 // Quick picks save typing on a phone; whatever is ticked is folded into one
 // preferences line alongside anything the customer writes themselves.
@@ -35,7 +36,10 @@ export default function Book() {
   const optionFor = (name: string) => { for (const c of copy.categories) for (const s of c.services) if (s.name === name) return `${s.name} (${s.price}, ${s.duration})`; return ''; };
   const chosen = prefill?.treatment ? optionFor(prefill.treatment) : '';
   // Instant booking: a link to the booking system the salon already uses.
-  const instant = copy.bookingMode !== 'request' ? safePayLink(copy.bookingLink) : null;
+  const instant = copy.bookingMode === 'instant' || copy.bookingMode === 'both' ? safePayLink(copy.bookingLink) : null;
+  // Emma's own diary: customers pick a free time here. The request form stays one tap away.
+  const diary = copy.bookingMode === 'diary';
+  const [showRequest, setShowRequest] = useState(false);
   const instantOnly = instant && copy.bookingMode === 'instant';
   const toggle = (w: string) => setPicked(p => p.includes(w) ? p.filter(x => x !== w) : [...p, w]);
 
@@ -67,14 +71,17 @@ export default function Book() {
   </main><SiteFooter content={copy}/></>;
 
   return <><SiteHeader content={copy} overlay/><main className="booking-page site-lux">
-    <PageHero image={copy.bookingHeroImage} label={copy.bookingRequestEyebrow} title={copy.bookingRequestHeading??''} intro={copy.bookingRequestIntro} alt={`${copy.businessName} treatment room`}/>
+    <PageHero image={copy.bookingHeroImage} label={diary ? copy.bookingDiaryEyebrow : copy.bookingRequestEyebrow} title={(diary ? copy.bookingDiaryHeading : copy.bookingRequestHeading) ?? ''} intro={diary ? copy.bookingDiaryIntro : copy.bookingRequestIntro} alt={`${copy.businessName} treatment room`}/>
     {instant && <section className={instantOnly ? 'instant-book solo' : 'instant-book'}>
       <h2>{instantOnly ? 'Choose your time online' : 'Know what you want?'}</h2>
       <p>{instantOnly ? 'See the free times and book straight away.' : 'See the free times and book straight away, or send Emma a request below and she will find a time for you.'}</p>
       <a className="primary" href={instant} target="_blank" rel="noopener">{copy.bookingLinkLabel || 'Book online now'}</a>
       {instantOnly && <p className="booking-contact">Prefer to talk? Call or text <a href={`tel:${copy.phone.replace(/\s/g, '')}`}>{copy.phone}</a>.</p>}
     </section>}
-    {!instantOnly && <form className="booking" onSubmit={submit} key={prefill ? 'ready:' + chosen : 'loading'}>
+    {diary && <SlotPicker copy={copy} prefill={prefill} />}
+    {diary && !showRequest && <p className="booking-contact request-instead">Can&rsquo;t see a time that suits? <button type="button" className="text-link" onClick={() => setShowRequest(true)}>Send Emma a request</button> and she will find you one.</p>}
+    {diary && showRequest && <h2 className="request-instead-h">Or send Emma a request</h2>}
+    {!instantOnly && (!diary || showRequest) && <form className="booking" onSubmit={submit} key={prefill ? 'ready:' + chosen : 'loading'}>
       <fieldset>
         <legend>1. Which treatment?</legend>
         <label className="sr-only" htmlFor="treatment">Treatment</label>

@@ -96,7 +96,7 @@ export async function confirmToCustomer(r:NewBookingRequest):Promise<EmailResult
 // --- Appointments: the confirmation Emma sends when she sets a time, and the
 // reminder the site sends the day before. Both come from her own mailbox and
 // replies go to her public email.
-type Appointment={name:string;email:string|null;treatment:string;location:string;appointment_at:string|null;deposit_token?:string|null;deposit_status?:string|null};
+type Appointment={name:string;email:string|null;treatment:string;location:string;appointment_at:string|null;deposit_token?:string|null;deposit_status?:string|null;deposit_pennies?:number|null};
 const payUrlFor=(r:Appointment)=>{const base=siteUrl();return base&&r.deposit_token&&r.deposit_status==='due'?new URL(`/pay/${r.deposit_token}`,base).toString():undefined};
 
 function appointmentEmail(kind:'confirm'|'reminder',r:Appointment,c:Awaited<ReturnType<typeof readSiteContent>>){
@@ -106,7 +106,8 @@ function appointmentEmail(kind:'confirm'|'reminder',r:Appointment,c:Awaited<Retu
   const deposit=kind==='confirm'||payUrl?depositLine(c,payUrl):'';
   const phone=c.phone?.trim();
   const heading=kind==='confirm'?"You're booked in.":'See you tomorrow.';
-  const rows:[string,string][]=([['Treatment',shortTreatment(r.treatment)],['When',when],['Where',where]] as [string,string][]).filter(([,v])=>v);
+  const paid=r.deposit_status==='paid'&&r.deposit_pennies?`£${r.deposit_pennies%100===0?r.deposit_pennies/100:(r.deposit_pennies/100).toFixed(2)} paid, comes off the price on the day`:'';
+  const rows:[string,string][]=([['Treatment',shortTreatment(r.treatment)],['When',when],['Where',where],['Deposit',paid]] as [string,string][]).filter(([,v])=>v);
   const change=phone?`Need to change it? Call or text ${phone}.`:'Need to change it? Just reply to this email.';
   const text=[`Hi ${r.name},`,'',heading,'',...rows.map(([k,v])=>`${k}: ${v}`),'',deposit,deposit?'':null,change,'',c.businessName].filter(l=>l!==null).join('\n');
   const depositHtml=deposit?`<p style="margin:16px 0 0;padding:12px 14px;background:#f4efe6;border-radius:8px">To hold your slot, please pay the ${esc(c.depositAmount?.trim()?c.depositAmount.trim()+' ':'')}deposit: <a href="${esc(depositMode(c)==='card'?payUrl!:c.depositLink!.trim())}" style="color:#00544d;font-weight:bold">Pay deposit${depositMode(c)==='card'?' by card':''}</a></p>`:'';

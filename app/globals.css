@@ -1453,3 +1453,43 @@ body:has(.site-lux){background:var(--lux-ivory)}
 .status-due{background:#fdf0dc;color:#8a4b12}
 .pay-setup{display:grid;gap:8px}
 .my-req-pay{display:block;margin-top:6px;font-style:normal;font-weight:600;color:var(--lux-teal,#0E3B37);text-decoration:underline}
+
+/* Online booking: pick a day and time (Dec 2026) */
+.slot-picker,.slot-picker fieldset{min-width:0;max-width:100%}
+.slot-picker .day-strip{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 12px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch}
+.slot-picker .day-chip{flex:0 0 auto;scroll-snap-align:start;display:grid;justify-items:center;gap:2px;min-width:64px;padding:10px 8px;border:1px solid var(--lux-line,#e3d9c8);background:var(--lux-ivory,#fbf8f1);color:var(--lux-ink,#173235);cursor:pointer;font:400 12px/1.1 var(--lux-body,inherit);letter-spacing:.04em;text-transform:uppercase}
+.slot-picker .day-chip b{font:500 22px/1 var(--lux-display,inherit);letter-spacing:0;text-transform:none}
+.slot-picker .day-chip small{font-size:11px;color:var(--lux-muted,#5a6663)}
+.slot-picker .day-chip.selected{background:var(--lux-teal,#0b4a45);border-color:var(--lux-teal,#0b4a45);color:#fff}
+.slot-picker .day-chip.selected small{color:#e9e2d4}
+.slot-picker .slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.slot-picker .slot{display:grid;justify-items:center;gap:3px;padding:12px 6px;border:1px solid var(--lux-line,#e3d9c8);background:#fff;color:var(--lux-ink,#173235);font:500 15px/1 var(--lux-body,inherit);cursor:pointer}
+.slot-picker .slot small{font-size:10px;letter-spacing:.04em;color:var(--lux-muted,#5a6663);font-weight:400}
+.slot-picker .slot.selected{background:var(--lux-teal,#0b4a45);border-color:var(--lux-teal,#0b4a45);color:#fff}
+.slot-picker .slot.selected small{color:#e9e2d4}
+.slot-picker .slot:focus-visible,.slot-picker .day-chip:focus-visible{outline:2px solid var(--lux-gold,#b08d57);outline-offset:2px}
+.slot-picker .slot-summary{display:grid;gap:3px;padding:12px 14px;margin:0 0 14px;background:var(--lux-ivory,#fbf8f1);border-left:3px solid var(--lux-teal,#0b4a45)}
+.slot-picker .slot-summary span{font-size:14px;color:var(--lux-muted,#5a6663)}
+.slot-done{max-width:620px;margin:0 auto;padding:40px 16px;text-align:center}
+.request-instead .text-link,.text-link{background:none;border:0;padding:0;font:inherit;color:var(--lux-teal,#0b4a45);font-weight:600;text-decoration:underline;cursor:pointer}
+.request-instead-h{text-align:center;font:400 28px/1.2 var(--lux-display,inherit);margin:40px 0 8px}
+.pay-hold{text-align:left}
+/* Desk diary */
+.diary-hours{display:grid;gap:4px}
+.diary-day{display:grid;grid-template-columns:110px 1fr;gap:12px;padding:10px 0;border-top:1px solid #ece4d6;align-items:start}
+.diary-day>b{padding-top:8px}
+.diary-day-rows{display:grid;gap:8px;justify-items:start}
+.diary-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.diary-row select,.diary-row input{width:auto}
+.diary-list section{margin-top:14px}
+.diary-list h3{font-size:15px;margin:0 0 6px}
+.diary-list ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.diary-list li{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border:1px solid #ece4d6;border-radius:8px;background:#fff}
+.diary-list li span small{display:block;color:#5d6d69;font-size:13px}
+.diary-list li.diary-block{background:#f4efe6}
+.diary-list li.diary-held{border-style:dashed}
+.diary-time{font-weight:700}
+.diary-acts{display:flex;gap:6px}
+@media (max-width:640px){.diary-day{grid-template-columns:1fr}.diary-list li{grid-template-columns:1fr}.diary-acts{justify-content:flex-start}}
+.diary-list li span small.status-due,.diary-list li span small.status-paid{display:inline-block;width:auto;margin-top:4px;padding:2px 8px;border-radius:999px}
+.request-instead{padding:0 16px}
