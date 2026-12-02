@@ -1493,3 +1493,8 @@ body:has(.site-lux){background:var(--lux-ivory)}
 @media (max-width:640px){.diary-day{grid-template-columns:1fr}.diary-list li{grid-template-columns:1fr}.diary-acts{justify-content:flex-start}}
 .diary-list li span small.status-due,.diary-list li span small.status-paid{display:inline-block;width:auto;margin-top:4px;padding:2px 8px;border-radius:999px}
 .request-instead{padding:0 16px}
+.fresha-link h3{font-size:15px;margin:18px 0 6px}
+.fresha-link .alert-actions input{flex:1 1 260px;min-width:0}
+.fresha-link .feed-url{display:block;margin:6px 0;padding:8px 10px;background:#f4efe6;border-radius:6px;font:12px/1.4 ui-monospace,Menlo,monospace;word-break:break-all}
+.diary-list li.diary-fresha{background:#eef3f2}
+.todo-welcome{margin:0 0 10px;padding:12px 14px;background:#fff6e0;border-left:3px solid #b08d57;border-radius:6px;font-size:15px}

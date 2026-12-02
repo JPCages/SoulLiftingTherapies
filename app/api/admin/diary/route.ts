@@ -1,6 +1,7 @@
 import {isAdmin} from '@/lib/auth';
 import {listDiary,addDiaryBlock,deleteDiaryBlock,setBookingStatus,getBookingRequest} from '@/lib/db';
 import {ukTime,ukDate} from '@/lib/diary';
+import {freshaBusy} from '@/lib/fresha';
 
 const HHMM=/^([01]\d|2[0-3]):([0-5]\d)$/;
 const toMins=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3));
@@ -15,7 +16,12 @@ export async function GET(request:Request){
   const no=await guard();if(no)return no;
   const days=Math.min(90,Math.max(1,Number(new URL(request.url).searchParams.get('days'))||21));
   const from=ukTime(ukDate(Date.now()),0);
-  return Response.json({entries:await listDiary(from,from+days*86400000)});
+  const to=from+days*86400000;
+  const [entries,fresha]=await Promise.all([listDiary(from,to),freshaBusy().catch(()=>({ok:false,linked:false,events:[]}))]);
+  // Fresha appointments are shown too, so Emma sees everything that blocks a time.
+  const fromFresha=fresha.events.filter(e=>e.end>from&&e.start<to&&!e.uid.startsWith('slt-booking-'))
+    .map((e,i)=>({kind:'fresha' as const,id:i,at:new Date(e.start).toISOString(),ends_at:new Date(e.end).toISOString(),note:e.summary||null}));
+  return Response.json({entries:[...entries,...fromFresha].sort((a,b)=>a.at.localeCompare(b.at))});
 }
 
 // Block out time: a day off, a Fresha appointment, a holiday. Dates are UK dates.

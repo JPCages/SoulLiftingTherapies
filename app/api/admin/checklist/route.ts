@@ -1,5 +1,6 @@
 import {isAdmin} from '@/lib/auth';
 import {getSetting,setSetting,readSiteContent} from '@/lib/db';
+import {freshaStatus} from '@/lib/fresha';
 import {CHECKLIST_KEY,cleanAnswers,parseAnswers,checklistStatus} from '@/lib/checklist';
 
 // Emma's launch to-do list. Admin only: the answers include business and
@@ -8,7 +9,7 @@ export async function GET(){
   if(!(await isAdmin()))return Response.json({error:'Admin sign-in required'},{status:401});
   const answers=parseAnswers(await getSetting(CHECKLIST_KEY));
   const content=await readSiteContent();
-  return Response.json({answers,items:checklistStatus(content,answers)});
+  return Response.json({answers,items:checklistStatus(content,answers,{freshaLinked:(await freshaStatus()).linked})});
 }
 
 export async function PUT(request:Request){
@@ -18,5 +19,5 @@ export async function PUT(request:Request){
   const answers={...cleanAnswers(body),updatedAt:new Date().toISOString()};
   await setSetting(CHECKLIST_KEY,JSON.stringify(answers));
   const content=await readSiteContent();
-  return Response.json({ok:true,answers,items:checklistStatus(content,answers)});
+  return Response.json({ok:true,answers,items:checklistStatus(content,answers,{freshaLinked:(await freshaStatus()).linked})});
 }

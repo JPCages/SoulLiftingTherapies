@@ -5,7 +5,9 @@ import {diarySettings,LOCATIONS,WEEKDAYS,type DiaryHours} from '@/lib/diary';
 import {shortTreatment} from '@/lib/reply';
 
 type Entry={kind:'booking';id:number;at:string;name:string;phone:string;email:string|null;treatment:string;location:string;status:string;deposit_status:string|null;deposit_pennies:number|null;hold_until:string|null;source:string|null}
-  |{kind:'block';id:number;at:string;ends_at:string;note:string|null};
+  |{kind:'block';id:number;at:string;ends_at:string;note:string|null}
+  |{kind:'fresha';id:number;at:string;ends_at:string;note:string|null};
+type FreshaState={linked:boolean;status:{at:string|null;ok:boolean;count:number;error:string|null}|null;feedUrl:string};
 const ORDER=[1,2,3,4,5,6,0]; // Monday first
 const clock=(iso:string)=>new Date(iso).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'});
 const dayKey=(iso:string)=>new Date(iso).toLocaleDateString('en-CA',{timeZone:'Europe/London'});
@@ -26,6 +28,21 @@ export default function Diary({content,setContent}:{content:SiteContent;setConte
   const [block,setBlock]=useState({date:todayKey(),until:'',from:'09:00',to:'17:00',allDay:true,note:''});
   const load=useCallback(()=>{fetch('/api/admin/diary?days=28').then(r=>r.json()).then(d=>setEntries(d.entries??[])).catch(()=>setEntries([]))},[]);
   useEffect(()=>{load()},[load]);
+
+  // Fresha link: its appointments block times here; website bookings show in Fresha.
+  const [fresha,setFresha]=useState<FreshaState|null>(null);
+  const [freshaUrl,setFreshaUrl]=useState('');
+  const [freshaMsg,setFreshaMsg]=useState('');
+  const loadFresha=useCallback(()=>{fetch('/api/admin/fresha').then(r=>r.json()).then(d=>d&&!d.error&&setFresha(d)).catch(()=>{})},[]);
+  useEffect(()=>{loadFresha()},[loadFresha]);
+  async function freshaCall(method:string,body?:object,done?:string){
+    setFreshaMsg('Working…');
+    const r=await fetch('/api/admin/fresha',{method,headers:{'content-type':'application/json'},body:body?JSON.stringify(body):undefined});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){setFreshaMsg(d.error||'Could not do that');return}
+    setFreshaMsg(done??'');setFreshaUrl('');loadFresha();load();
+  }
+  async function copyFeed(){try{await navigator.clipboard.writeText(fresha?.feedUrl??'');setFreshaMsg('Link copied. Now paste it into Fresha.')}catch{setFreshaMsg('Select the link and copy it.')}}
 
   async function addBlock(){
     setMsg('Saving…');
@@ -78,6 +95,20 @@ export default function Diary({content,setContent}:{content:SiteContent;setConte
       <p className="hint wide">Each treatment takes the length set in your treatment list. With a card deposit, a time is held for {s.holdMins} minutes while the customer pays, and is confirmed the moment they do.</p>
     </div>
 
+    <div className="admin-card fresha-link"><h2>Link your Fresha diary</h2>
+      <p className="hint">While you still use Fresha, link the two diaries so nobody can book over a Fresha appointment. It uses Fresha&rsquo;s own calendar links, so you set it up once.</p>
+      <h3>1. Fresha appointments block times here</h3>
+      {fresha?.linked
+        ?<p className={fresha.status?.ok===false?'hint alert-off':'hint'}>{fresha.status?.ok===false?<>Linked, but Fresha could not be read{fresha.status.at?` at ${clock(fresha.status.at)}`:''}: {fresha.status.error}. It keeps trying. If Fresha can&rsquo;t be read for two hours, online times pause until it can, so nobody books over a Fresha appointment.</>:<>Linked. {fresha.status?.count??0} Fresha appointment{fresha.status?.count===1?'':'s'} read{fresha.status?.at?` at ${clock(fresha.status.at)}`:''}. It checks again every few minutes.</>}</p>
+        :<ol className="money-steps"><li>In Fresha, click your profile picture (top right), then <b>My profile</b> → <b>Workspaces</b> → <b>Manage</b>.</li><li>Under <b>Linked calendars</b>, click <b>Link a calendar</b> → <b>Other Calendars</b> → <b>Export events to calendar</b>.</li><li>Copy the calendar link Fresha shows you and paste it here.</li></ol>}
+      {!fresha?.linked&&<div className="alert-actions"><input aria-label="Fresha calendar link" placeholder="Paste the link from Fresha" value={freshaUrl} onChange={e=>setFreshaUrl(e.target.value)}/><button type="button" className="img-btn" disabled={!freshaUrl.trim()} onClick={()=>freshaCall('PUT',{url:freshaUrl},'Linked. Fresha appointments now block those times on your booking page.')}>Link Fresha</button></div>}
+      {fresha?.linked&&<div className="alert-actions"><button type="button" className="img-btn ghost" onClick={()=>freshaCall('PUT',{check:true},'Checked.')}>Check now</button><button type="button" className="img-btn ghost" onClick={()=>confirm('Unlink Fresha? Fresha appointments will no longer block times here.')&&freshaCall('DELETE',undefined,'Unlinked.')}>Unlink</button></div>}
+      <h3>2. Website bookings show in Fresha</h3>
+      <ol className="money-steps"><li>Copy this private link: <span className="feed-url">{fresha?.feedUrl??'…'}</span> <button type="button" className="img-btn ghost" onClick={copyFeed}>Copy</button></li><li>In Fresha, go to <b>Linked calendars</b> → <b>Link a calendar</b> → <b>Other Calendars</b>, choose to <b>import</b> events, and paste the link.</li><li>Website bookings then appear in Fresha as blocked time. Fresha decides how often it checks, so allow a little while.</li></ol>
+      <p className="hint">Keep this link private: it shows booking times, treatments and first names. <button type="button" className="text-link" onClick={()=>confirm('Make a new link? The old one stops working, so you will need to paste the new one into Fresha.')&&freshaCall('POST',undefined,'New link made. Paste it into Fresha again.')}>Make a new link</button></p>
+      {freshaMsg&&<p className="cust-msg">{freshaMsg}</p>}
+    </div>
+
     <div className="admin-card admin-fields"><h2 className="wide">Block out time</h2>
       <p className="hint wide">Days off, holidays, or anything booked elsewhere (for example in Fresha). Customers cannot book these times. This saves straight away.</p>
       <label>Day<input type="date" value={block.date} onChange={e=>setBlock(b=>({...b,date:e.target.value}))}/></label>
@@ -91,7 +122,9 @@ export default function Diary({content,setContent}:{content:SiteContent;setConte
     <div className="admin-card"><h2>Your diary</h2>
       <p className="hint">The next four weeks: bookings and time you have blocked out. Bookings you make from a request (Book them in) show here too.</p>
       {entries===null?<p className="muted">Loading…</p>:byDay.size===0?<p className="muted">Nothing booked or blocked out yet.</p>:
-      <div className="diary-list">{[...byDay.entries()].map(([k,list])=><section key={k}><h3>{dayName(k)}</h3><ul>{list.map(e=>e.kind==='block'
+      <div className="diary-list">{[...byDay.entries()].map(([k,list])=><section key={k}><h3>{dayName(k)}</h3><ul>{list.map(e=>e.kind==='fresha'
+        ?<li key={'f'+e.id+e.at} className="diary-block diary-fresha"><span className="diary-time">{dayKey(e.ends_at)!==k||clock(e.at)==='00:00'?'All day':`${clock(e.at)}–${clock(e.ends_at)}`}</span><span><b>Fresha</b>{e.note&&<small>{e.note}</small>}</span><span/></li>
+        :e.kind==='block'
         ?<li key={'b'+e.id} className="diary-block"><span className="diary-time">{dayKey(e.ends_at)!==k||clock(e.at)==='00:00'?'All day':`${clock(e.at)}–${clock(e.ends_at)}`}</span><span><b>Blocked out</b>{e.note&&<small>{e.note}</small>}</span><button type="button" className="img-btn ghost" onClick={()=>remove(e)}>Remove</button></li>
         :<li key={'k'+e.id} className={e.status==='held'?'diary-held':''}><span className="diary-time">{clock(e.at)}</span><span><b>{e.name}</b><small>{shortTreatment(e.treatment)} · {e.location}{e.source==='online'?' · booked online':''}</small>
           {e.status==='held'&&<small className="status-due">Paying now, held until {e.hold_until?clock(e.hold_until):''}</small>}

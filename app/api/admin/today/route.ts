@@ -1,5 +1,6 @@
 import {isAdmin} from '@/lib/auth';
 import {getSetting,listBookingRequests,listCustomersWithPoints,readSiteContent,upcomingAppointments,listVouchers} from '@/lib/db';
+import {freshaStatus} from '@/lib/fresha';
 import {CHECKLIST_KEY,parseAnswers,checklistStatus} from '@/lib/checklist';
 
 // Emma's "Today" view: what needs her attention, in one request.
@@ -16,7 +17,7 @@ export async function GET(){
   ]);
   const need=content.loyaltyRewardPoints??40;
   const fortnight=Date.now()-14*24*60*60*1000;
-  const items=checklistStatus(content,answers);
+  const items=checklistStatus(content,answers,{freshaLinked:(await freshaStatus()).linked});
   return Response.json({
     requests:{count:waiting.length,latest:waiting.slice(0,5).map(r=>({id:r.id,name:r.name,treatment:r.treatment,location:r.location,created_at:r.created_at}))},
     rewardsReady:content.loyaltyEnabled===false?[]:customers.filter(c=>c.balance>=need).map(c=>({id:c.id,name:c.name,balance:c.balance})),

@@ -25,7 +25,9 @@ export default function TodoList({content,onSavePatch,go}:{
     fetch('/api/admin/checklist').then(r=>r.ok?r.json():null).then(d=>{if(d?.answers)setAnswers(d.answers)}).catch(()=>{}).finally(()=>setLoaded(true));
   },[]);
 
-  const items=checklistStatus({...content,horncastleHours:hours.h,woodhallHours:hours.w},answers);
+  const [freshaLinked,setFreshaLinked]=useState(false);
+  useEffect(()=>{fetch('/api/admin/fresha').then(r=>r.ok?r.json():null).then(d=>setFreshaLinked(!!d?.linked)).catch(()=>{})},[]);
+  const items=checklistStatus({...content,horncastleHours:hours.h,woodhallHours:hours.w},answers,{freshaLinked});
   const done=items.filter(i=>i.done).length;
   const byId=Object.fromEntries(items.map(i=>[i.id,i]));
 
@@ -49,6 +51,7 @@ export default function TodoList({content,onSavePatch,go}:{
     <div className="admin-card todo-intro">
       <p className="todo-progress"><b>{done} of {items.length}</b> done</p>
       <div className="todo-bar"><span style={{width:`${Math.round(done/items.length*100)}%`}}/></div>
+      {done<items.length&&<p className="todo-welcome"><b>JP has a few questions for you.</b> The privacy questions (4) and sign-offs (5) matter most: customers can now pay deposits on the website, so the privacy policy and terms need to go up. About ten minutes.</p>}
       <p className="hint">These are the last things needed before the website is promoted. Fill in what you can — every answer is saved, and you can come back any time. {msg&&<b className="todo-msg">{msg}</b>}</p>
     </div>
 
@@ -80,7 +83,7 @@ export default function TodoList({content,onSavePatch,go}:{
 
     <section className="admin-card todo-item">
       <header><h2>4. Five questions for your privacy policy</h2><Badge ok={byId.privacy.done}/></header>
-      <p className="hint">The website takes customers’ names and emails, so it legally needs a privacy policy and terms. JP will write them — he just needs these answers in your words.</p>
+      <p className="hint">The website takes customers’ names, emails and deposits, so it legally needs a privacy policy and terms. JP will write them — he just needs these answers in your words.</p>
       {PRIVACY_QUESTIONS.map(q=><label className="todo-q" key={q.id}>
         <b>{q.label}</b><span className="hint">{q.hint}</span>
         <textarea rows={3} value={answers.privacy[q.id]??''} disabled={!loaded} onChange={e=>setAnswers(a=>({...a,privacy:{...a.privacy,[q.id]:e.target.value}}))}/>
@@ -95,10 +98,17 @@ export default function TodoList({content,onSavePatch,go}:{
         <input type="checkbox" checked={!!answers.signOffs[o.id]} disabled={!loaded} onChange={e=>setAnswers(a=>({...a,signOffs:{...a.signOffs,[o.id]:e.target.checked}}))}/>
         <span>{o.label}</span>
       </label>)}</div>
+      {!answers.signOffs.banners&&<p className="hint">Banners: Treatments → open Facials, Lycon or Cryotherapy → <b>Change photo</b> on the banner.</p>}
       <label className="todo-q"><b>Anything to change or tell JP?</b>
         <textarea rows={3} value={answers.notes} disabled={!loaded} onChange={e=>setAnswers(a=>({...a,notes:e.target.value}))}/>
       </label>
       <div className="todo-actions"><button type="button" disabled={busy||!loaded} onClick={()=>saveAnswers()}>Save my answers</button></div>
     </section>
+
+    {byId.fresha&&<section className="admin-card todo-item">
+      <header><h2>6. Link your Fresha diary</h2><Badge ok={byId.fresha.done}/></header>
+      <p className="hint">Customers can book free times online. Linking Fresha means a Fresha appointment blocks that time on the website, and website bookings show in Fresha. Two copy-and-paste steps.</p>
+      <div className="todo-actions"><button type="button" className="ghost" onClick={()=>go('diary')}>Go to Diary</button></div>
+    </section>}
   </div>;
 }

@@ -3,6 +3,7 @@ import {getCheckout} from './sumup';
 import {sumupAccount} from '../connectors/service';
 import {depositPaidEmails,onlineBookingEmails} from './notify';
 import {diarySettings,durationFromTreatment,isFree} from '../diary';
+import {freshaBusy} from '../fresha';
 
 // A time booked online is held while the customer pays. Once paid, confirm it
 // (or, if it was given away after the hold ran out, hand it back to Emma).
@@ -10,7 +11,8 @@ async function confirmIfHeld(b:BookingRequest):Promise<BookingRequest>{
   if(b.status!=='held'||!b.appointment_at)return b;
   const s=diarySettings(await readSiteContent());
   const at=new Date(b.appointment_at).toISOString();
-  const out=await confirmHeldBooking(b.id,busy=>isFree(at,b.location,durationFromTreatment(b.treatment),{...s,noticeHours:0},busy,Date.now()-1));
+  const fresha=await freshaBusy().catch(()=>({events:[]}));
+  const out=await confirmHeldBooking(b.id,busy=>isFree(at,b.location,durationFromTreatment(b.treatment),{...s,noticeHours:0},[...busy,...fresha.events],Date.now()-1));
   if(!out)return b;
   await onlineBookingEmails(out.booking,out.state==='clash');
   return out.booking;
