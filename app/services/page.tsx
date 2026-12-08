@@ -18,6 +18,8 @@ export default function Services(){
   useEffect(()=>{fetch('/api/content').then(r=>r.ok?r.json():null).then(x=>x&&setContent(x)).catch(()=>{})},[]);
   const category=content.categories.find(c=>c.name===active)??content.categories[0];
   if(!category) return null;
+  // Words over the banner photo: the old all-or-nothing switch, or name and description separately.
+  const hideName=!!(category.bannerTextHidden||category.bannerHideName), hideShort=!!(category.bannerTextHidden||category.bannerHideShort);
   const photoFor=(s:Service)=>s.image||category.image||images[category.name]||'/images/room-forest.jpeg';
   // A treatment's own photo uses its own framing; the category photo uses the category's.
   const frameFor=(s:Service)=>s.image?{x:s.imageX,y:s.imagePos,z:s.imageZoom,m:{x:s.imageXM,y:s.imagePosM,z:s.imageZoomM}}:category.image?{x:category.imageX,y:category.imagePos,z:category.imageZoom,m:{x:category.imageXM,y:category.imagePosM,z:category.imageZoomM}}:{};
@@ -26,11 +28,13 @@ export default function Services(){
     <nav className="treatment-tabs" aria-label="Treatment categories">{content.categories.map(c=><button key={c.name} className={category.name===c.name?'active':''} onClick={()=>setActive(c.name)}>{c.name}</button>)}</nav>
     <section className="catalogue-list" aria-live="polite">
       {category.banner
-        ? <div className={category.bannerTextHidden?'catalogue-intro has-banner is-framed no-text':'catalogue-intro has-banner is-framed'}>
+        ? <div className={hideName&&hideShort?'catalogue-intro has-banner is-framed no-text':'catalogue-intro has-banner is-framed'}>
             <Pic className="banner-pic" src={category.banner} frame={{x:category.bannerX,y:category.bannerPos,z:category.bannerZoom,m:{x:category.bannerXM,y:category.bannerPosM,z:category.bannerZoomM}}}/>
-            {category.bannerTextHidden
-              ? <><h2 className="sr-only">{category.name}</h2><div className="banner-spacer" aria-hidden="true"><h2>{category.name}</h2><p>{category.short}</p></div></>
-              : <><span className="banner-shade" aria-hidden="true"/><h2>{category.name}</h2><p>{category.short}</p></>}</div>
+            {!(hideName&&hideShort)&&<span className="banner-shade" aria-hidden="true"/>}
+            {hideName&&<h2 className="sr-only">{category.name}</h2>}
+            {/* Hidden words keep their space, so the banner keeps the size and framing Emma set. */}
+            <h2 className={hideName?'banner-word-hidden':undefined} aria-hidden={hideName||undefined}>{category.name}</h2>
+            <p className={hideShort?'banner-word-hidden':undefined} aria-hidden={hideShort||undefined}>{category.short}</p></div>
         : <div className="catalogue-intro"><h2>{category.name}</h2><p>{category.short}</p></div>}
       {category.services.map((service)=><button className="luxury-treatment-card" onClick={()=>setSelected(service)} key={service.name}>
         <span className="treatment-photo"><Pic src={photoFor(service)} frame={frameFor(service)}/></span>

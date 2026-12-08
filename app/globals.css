@@ -1531,6 +1531,7 @@ body:has(.site-lux){background:var(--lux-ivory)}
 .brand-tag{margin-left:8px;font-size:11px;padding:2px 8px;border-radius:999px;background:#e5eee9;color:#006f66}
 @media (max-width:640px){.brand-slot{grid-template-columns:1fr}}
 /* Banner with its words hidden: same size and framing as before, just no text over the photo */
-.catalogue-intro.no-text .banner-spacer{visibility:hidden}
-.banner-text-toggle{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:13px}
+.catalogue-intro .banner-word-hidden{visibility:hidden}
+.banner-text-toggle{display:grid;gap:6px;margin-top:10px;font-size:13px}
+.banner-text-toggle label{display:flex;gap:8px;align-items:center}
 .banner-text-toggle em{color:#5d6d69;font-style:normal}
