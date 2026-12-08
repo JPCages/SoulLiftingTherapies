@@ -2,6 +2,7 @@
 import Image from 'next/image';
 import type {SiteContent} from '@/lib/site-content';
 import {legalLive} from '@/lib/legal';
+import {markSrc,isUpload} from '@/lib/brand';
 
 // The same footer on every page. On the app-style pages (treatments, account)
 // it is hidden on phones, where the fixed bottom nav already does this job.
@@ -18,7 +19,7 @@ export default function SiteFooter({content,desktopOnly=false}:{content:SiteCont
     <div className="lux-in">
       <div className="lux-foot-cols">
         <div className="lux-foot-brand">
-          <span className="lux-foot-mark"><Image src="/brand/mark-lotus.webp" alt="" width={96} height={96}/><b>{c.businessName}</b></span>
+          <span className="lux-foot-mark"><Image src={markSrc(c)} unoptimized={isUpload(markSrc(c))} alt="" width={96} height={96}/><b>{c.businessName}</b></span>
           <span className="lux-label lux-label-light">{c.descriptor}</span>
         </div>
         {c.horncastle&&<div><span className="lux-foot-h">Horncastle</span><span>{c.horncastle}</span></div>}

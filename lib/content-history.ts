@@ -11,7 +11,7 @@ const AREAS:[string,RegExp][]=[
   ['Customer app',/^(account|feeling|appointment|wellbeing|points|journey)/],
   ['Booking page',/^booking/],
   ['Sign-in page',/^login/],
-  ['Business details',/^(businessName|descriptor|phone|email|horncastle|woodhall|seo)/],
+  ['Business details',/^(businessName|descriptor|phone|email|horncastle|woodhall|seo|brand)/],
   ['Loyalty rules',/^loyalty/],
   ['Reply messages',/^reply/],
   ['Google profile',/^google/],

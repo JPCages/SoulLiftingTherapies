@@ -23,7 +23,7 @@ export async function generateMetadata():Promise<Metadata>{
     title:{absolute:title},
     description,
     alternates:{canonical:'/'},
-    openGraph:{title,description,url:'/'},
+    openGraph:{title,description,url:'/',images:[{url:'/api/brand/share.png',alt:c.businessName}]},
   };
 }
 

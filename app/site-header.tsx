@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import type {SiteContent} from '@/lib/site-content';
+import {markSrc,isUpload} from '@/lib/brand';
 
 // One header for every page. On the signed-in account page it is hidden on
 // phones, where that page keeps its own compact app chrome.
@@ -36,7 +37,7 @@ export default function SiteHeader({content,desktopOnly=false,onSignOut,overlay=
   return <header className={cls}>
     <div className="sitebar-in">
       <Link className="sitemark" href="/" aria-label={content.businessName} onClick={close}>
-        <span className="sitemark-coin"><Image src="/brand/mark-lotus.webp" alt="" width={160} height={160}/></span>
+        <span className="sitemark-coin"><Image src={markSrc(content)} unoptimized={isUpload(markSrc(content))} alt="" width={160} height={160}/></span>
         <span className="sitemark-words"><b>{content.businessName}</b><span>{content.descriptor}</span></span>
       </Link>
       <nav className="sitenav" aria-label="Main">

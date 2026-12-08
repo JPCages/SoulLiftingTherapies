@@ -63,6 +63,9 @@ export type SiteContent = {
   // Legal pages (lib/legal.ts). Drafts stay private until legalPublished is set and
   // nothing is left to fill in; then /privacy and /terms go live and are linked.
   privacyPolicy?: string; termsText?: string; legalPublished?: boolean;
+  // Branding (lib/brand.ts): the logo (wide), the round icon (header, footer, browser
+  // tab, phone home screen) and the picture shown when the site is shared. Uploads.
+  brandLogo?: string; brandMark?: string; brandShareImage?: string;
   replyConfirm?: string;
   // Email reminder the day before a confirmed appointment (on unless switched off).
   remindersEnabled?: boolean;

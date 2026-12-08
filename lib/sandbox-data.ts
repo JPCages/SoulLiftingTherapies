@@ -10,6 +10,8 @@ export type Service={name:string;price:string;duration:string;description?:strin
   bannerX?:number;bannerZoom?:number;cardImageX?:number;cardImageZoom?:number;
   // Banner framing on phones, where the banner is a taller shape. Unset -> same as computers.
   bannerPosM?:number;bannerXM?:number;bannerZoomM?:number;
+  // Hide the category name and description drawn over the banner (when the photo already has its own words).
+  bannerTextHidden?:boolean;
   cardImagePosM?:number;cardImageXM?:number;cardImageZoomM?:number};
 const make=(list:string[][])=>list.map(([name,price,duration,description,note])=>({name,price,duration,description,note}));
 export const categories:Category[]=[
