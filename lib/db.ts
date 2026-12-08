@@ -363,7 +363,8 @@ export async function setDepositCheckout(id:number,checkoutId:string){await book
 // Returns the booking only the first time it is marked paid, so emails go once.
 export async function markDepositPaid(id:number,checkoutId:string):Promise<BookingRequest|null>{
   await bookingsReady();
-  const {rows}=await pool().query("UPDATE booking_requests SET deposit_status='paid',deposit_paid_at=NOW(),deposit_checkout_id=$2 WHERE id=$1 AND deposit_status='due' RETURNING *",[id,checkoutId]);
+  // A paid deposit settles it: a booking left as "Replied, waiting" or "Needs a reply" becomes confirmed.
+  const {rows}=await pool().query("UPDATE booking_requests SET deposit_status='paid',deposit_paid_at=NOW(),deposit_checkout_id=$2,status=CASE WHEN status IN ('new','offered') AND appointment_at IS NOT NULL THEN 'confirmed' ELSE status END WHERE id=$1 AND deposit_status='due' RETURNING *",[id,checkoutId]);
   return rows[0]??null;
 }
 export async function getBookingRequest(id:number):Promise<BookingRequest|null>{

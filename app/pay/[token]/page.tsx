@@ -2,7 +2,7 @@ import {bookingByDepositToken,readSiteContent} from '@/lib/db';
 import {publicContent} from '@/lib/site-content';
 import {formatWhen,shortTreatment} from '@/lib/reply';
 import PayShell from './shell';
-import {holdIsLive} from '@/lib/diary';
+import {holdIsLive,depositPayable} from '@/lib/diary';
 
 export const dynamic='force-dynamic';
 export const metadata={robots:{index:false,follow:false}};
@@ -22,7 +22,7 @@ export default async function PayPage({params,searchParams}:{params:Promise<{tok
   if(b.deposit_status==='paid')return <PayShell content={c}><p className="eyebrow">Deposit</p><h1>Deposit paid. Thank you.</h1><p>We have your {pounds(b.deposit_pennies)} deposit for {shortTreatment(b.treatment)}{b.appointment_at?` on ${formatWhen(b.appointment_at)}`:''}.</p>{call}</PayShell>;
   const held=b.status==='held', holdLive=held&&holdIsLive(b.hold_until);
   if(held&&(!holdLive||state==='expired'))return <PayShell content={c}><p className="eyebrow">Deposit</p><h1>Your time was released</h1><p>We hold a time for {HOLD_TEXT} while the deposit is paid, and this one ran out before payment went through. Nothing has been taken. Please choose your time again.</p><a className="primary" href="/book">Choose a time</a>{call}</PayShell>;
-  if(b.status!=='confirmed'&&!held)return <PayShell content={c}><p className="eyebrow">Deposit</p><h1>This booking is not confirmed</h1><p>There is nothing to pay at the moment.</p>{call}</PayShell>;
+  if(!held&&!depositPayable(b))return <PayShell content={c}><p className="eyebrow">Deposit</p><h1>This booking is not confirmed</h1><p>There is nothing to pay at the moment.</p>{call}</PayShell>;
   return <PayShell content={c}>
     <p className="eyebrow">Secure your appointment</p>
     <h1>Pay your {pounds(b.deposit_pennies)} deposit</h1>

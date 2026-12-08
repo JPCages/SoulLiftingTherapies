@@ -116,3 +116,14 @@ export function isFree(at:string,location:string,duration:number,s:DiarySettings
 
 // Is a held time still being kept for the customer?
 export const holdIsLive=(holdUntil:string|null|undefined,now=Date.now())=>!!holdUntil&&new Date(holdUntil).getTime()>now;
+
+// Can this booking's deposit be paid? Once Emma has given it a time and a deposit
+// is due, the pay link keeps working whatever status button she taps afterwards
+// ("Replied, waiting", "Move back"); only a cancelled or declined booking, or an
+// online hold that ran out, stops it.
+export function depositPayable(b:{status:string;deposit_status:string|null;deposit_pennies:number|null;appointment_at:string|null;hold_until?:string|null},now=Date.now()):boolean{
+  if(b.deposit_status!=='due'||!b.deposit_pennies)return false;
+  if(b.status==='held')return holdIsLive(b.hold_until,now);
+  if(b.status==='confirmed')return true;
+  return (b.status==='new'||b.status==='offered')&&!!b.appointment_at;
+}

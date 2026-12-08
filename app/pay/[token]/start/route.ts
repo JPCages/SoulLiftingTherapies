@@ -2,7 +2,7 @@ import {bookingByDepositToken,setDepositCheckout} from '@/lib/db';
 import {createDepositCheckout} from '@/lib/payments/sumup';
 import {publicOrigin} from '@/lib/connectors/redirect';
 import {shortTreatment} from '@/lib/reply';
-import {holdIsLive} from '@/lib/diary';
+import {holdIsLive,depositPayable} from '@/lib/diary';
 
 // The customer pressed "Pay deposit": start a SumUp payment and send them to
 // SumUp's secure page. Only a button press (POST) does this, so link previews
@@ -15,7 +15,7 @@ export async function POST(request:Request,{params}:{params:Promise<{token:strin
   if(!b||b.deposit_status!=='due'||!b.deposit_pennies)return back('unavailable');
   // A time booked online is only held for a few minutes while they pay.
   if(b.status==='held'&&!holdIsLive(b.hold_until))return back('expired');
-  if(b.status!=='confirmed'&&b.status!=='held')return back('unavailable');
+  if(!depositPayable(b))return back('unavailable');
   try{
     const {id,payUrl}=await createDepositCheckout({bookingId:b.id,amountPennies:b.deposit_pennies,
       description:`Deposit: ${shortTreatment(b.treatment)}`,webhookUrl:`${origin}/api/payments/sumup`,returnUrl:`${origin}/pay/${token}/done`});

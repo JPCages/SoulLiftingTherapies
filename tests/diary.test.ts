@@ -74,3 +74,24 @@ describe('free times',()=>{
     expect(holdIsLive(null,NOW)).toBe(false);
   });
 });
+
+import {depositPayable} from '../lib/diary';
+describe('deposit pay links',()=>{
+  const base={deposit_status:'due',deposit_pennies:1000,appointment_at:'2027-01-05T17:00:00Z',hold_until:null};
+  it('keep working after Emma changes the status button',()=>{
+    expect(depositPayable({...base,status:'confirmed'})).toBe(true);
+    expect(depositPayable({...base,status:'offered'})).toBe(true);   // tapped "Replied, waiting"
+    expect(depositPayable({...base,status:'new'})).toBe(true);       // tapped "Move back"
+  });
+  it('stop for cancelled, declined, paid, or no time given',()=>{
+    expect(depositPayable({...base,status:'declined'})).toBe(false);
+    expect(depositPayable({...base,status:'cancelled'})).toBe(false);
+    expect(depositPayable({...base,status:'confirmed',deposit_status:'paid'})).toBe(false);
+    expect(depositPayable({...base,status:'offered',appointment_at:null})).toBe(false);
+  });
+  it('online holds only while the hold lasts',()=>{
+    const now=Date.parse('2026-12-08T20:00:00Z');
+    expect(depositPayable({...base,status:'held',hold_until:'2026-12-08T20:10:00Z'},now)).toBe(true);
+    expect(depositPayable({...base,status:'held',hold_until:'2026-12-08T19:50:00Z'},now)).toBe(false);
+  });
+});
