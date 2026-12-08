@@ -22,10 +22,10 @@ export const metadata: Metadata = {
   // Inner pages set their own short title, e.g. "Treatments | Soul Lifting Therapies".
   title: { default: DEFAULT_TITLE, template: "%s | Soul Lifting Therapies" },
   description: DEFAULT_DESCRIPTION,
+  // The icon and sharing picture follow what is uploaded in the Desk (Business details → Your branding).
   icons: {
-    icon: [{ url: "/favicon.ico" }, { url: "/icon.png", type: "image/png", sizes: "512x512" }],
-    shortcut: "/favicon.ico",
-    apple: "/apple-touch-icon.png",
+    icon: [{ url: "/api/brand/icon.png", type: "image/png" }],
+    apple: "/api/brand/icon.png",
   },
   openGraph: {
     title: "Soul Lifting Therapies",
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
     siteName: "Soul Lifting Therapies",
     locale: "en_GB",
     type: "website",
-    images: [{ url: "/brand/logo-emblem.png", width: 800, height: 800, alt: "Soul Lifting Therapies" }],
+    images: [{ url: "/api/brand/share.png", alt: "Soul Lifting Therapies" }],
   },
 };
 

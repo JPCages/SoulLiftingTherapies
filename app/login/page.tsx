@@ -6,6 +6,7 @@ import SiteHeader from '../site-header';
 import SiteFooter from '../site-footer';
 import Image from 'next/image';
 import {legalLive} from '@/lib/legal';
+import {logoSrc,isUpload} from '@/lib/brand';
 
 export default function Login(){
   const [content,setContent]=useState<SiteContent>(defaultSiteContent);
@@ -29,7 +30,7 @@ export default function Login(){
   }
 
   return <><SiteHeader content={content}/><main className="login site-lux">{content.loginHeroImage&&<div className="login-photo"><Pic src={content.loginHeroImage} alt={`${content.businessName} treatment room`}/></div>}<section>
-    <div className="brand-lockup"><span className="brand-mark lg"><Image src="/brand/logo-horizontal.webp" alt={content.businessName} width={1200} height={498} priority/></span></div>
+    <div className="brand-lockup"><span className="brand-mark lg"><Image src={logoSrc(content)} unoptimized={isUpload(logoSrc(content))} alt={content.businessName} width={1200} height={498} priority/></span></div>
     <p className="eyebrow">{content.loginEyebrow}</p>
     <h1>{mode==='register'?'Create your account.':content.loginHeading}</h1>
     <p>{mode==='register'?'Set up your private space for appointments, progress and rewards.':content.loginIntro}</p>

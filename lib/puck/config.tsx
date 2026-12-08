@@ -3,6 +3,7 @@ import type {Config, Data} from '@puckeditor/core';
 import type {SiteContent} from '@/lib/site-content';
 import type {Category} from '@/lib/sandbox-data';
 import Pic from '@/app/pic';
+import {markSrc,isUpload} from '../brand';
 
 // Business details, the treatment catalogue and anything else Emma edits as a
 // record rather than as a block reach the blocks through Puck metadata. They are
@@ -45,8 +46,8 @@ function loyaltyLine(c:SiteContent):string{
   return `Soul Points: every £${per} earns a point. ${need} points earns a ${what}.`;
 }
 
-function Lotus({size}:{size:number}){
-  return <Image src="/brand/mark-lotus.webp" alt="" width={size*2} height={size*2} style={{width:size,height:size,borderRadius:'50%'}}/>;
+function Lotus({size,src}:{size:number;src:string}){
+  return <Image src={src} unoptimized={isUpload(src)} alt="" width={size*2} height={size*2} style={{width:size,height:size,borderRadius:'50%'}}/>;
 }
 
 export type Blocks={
@@ -132,8 +133,8 @@ export const config:Config<Blocks>={
         text:{type:'textarea',label:'Statement'},
       },
       defaultProps:{eyebrow:'Welcome',text:''},
-      render:({eyebrow,text})=>has(text)?<section className="lux-welcome">
-        <Lotus size={52}/>
+      render:({eyebrow,text,puck})=>has(text)?<section className="lux-welcome">
+        <Lotus size={52} src={markSrc(site(puck))}/>
         {has(eyebrow)&&<p className="lux-label">{eyebrow}</p>}
         <p className="lux-welcome-text">{text}</p>
       </section>:<></>,
@@ -168,7 +169,7 @@ export const config:Config<Blocks>={
                 return <a className="lux-card" href="/services" key={cat.name}>
                   {photo
                     ? <Pic className="lux-card-img" src={photo.src} frame={{x:photo.x,y:photo.pos,z:photo.zoom,m:photo.m}}/>
-                    : <span className="lux-card-img lux-card-blank"><Lotus size={84}/></span>}
+                    : <span className="lux-card-img lux-card-blank"><Lotus size={84} src={markSrc(c)}/></span>}
                   <span className="lux-card-body">
                     {price&&<span className="lux-label">{price}</span>}
                     <span className="lux-card-name">{cat.name}</span>

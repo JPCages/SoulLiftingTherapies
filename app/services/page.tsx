@@ -26,9 +26,11 @@ export default function Services(){
     <nav className="treatment-tabs" aria-label="Treatment categories">{content.categories.map(c=><button key={c.name} className={category.name===c.name?'active':''} onClick={()=>setActive(c.name)}>{c.name}</button>)}</nav>
     <section className="catalogue-list" aria-live="polite">
       {category.banner
-        ? <div className="catalogue-intro has-banner is-framed">
+        ? <div className={category.bannerTextHidden?'catalogue-intro has-banner is-framed no-text':'catalogue-intro has-banner is-framed'}>
             <Pic className="banner-pic" src={category.banner} frame={{x:category.bannerX,y:category.bannerPos,z:category.bannerZoom,m:{x:category.bannerXM,y:category.bannerPosM,z:category.bannerZoomM}}}/>
-            <span className="banner-shade" aria-hidden="true"/><h2>{category.name}</h2><p>{category.short}</p></div>
+            {category.bannerTextHidden
+              ? <><h2 className="sr-only">{category.name}</h2><div className="banner-spacer" aria-hidden="true"><h2>{category.name}</h2><p>{category.short}</p></div></>
+              : <><span className="banner-shade" aria-hidden="true"/><h2>{category.name}</h2><p>{category.short}</p></>}</div>
         : <div className="catalogue-intro"><h2>{category.name}</h2><p>{category.short}</p></div>}
       {category.services.map((service)=><button className="luxury-treatment-card" onClick={()=>setSelected(service)} key={service.name}>
         <span className="treatment-photo"><Pic src={photoFor(service)} frame={frameFor(service)}/></span>
