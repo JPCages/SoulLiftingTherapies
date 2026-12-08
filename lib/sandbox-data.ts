@@ -12,6 +12,8 @@ export type Service={name:string;price:string;duration:string;description?:strin
   bannerPosM?:number;bannerXM?:number;bannerZoomM?:number;
   // Hide the category name and description drawn over the banner (when the photo already has its own words).
   bannerTextHidden?:boolean;
+  // Finer control: hide just the name, or just the description, on the banner.
+  bannerHideName?:boolean;bannerHideShort?:boolean;
   cardImagePosM?:number;cardImageXM?:number;cardImageZoomM?:number};
 const make=(list:string[][])=>list.map(([name,price,duration,description,note])=>({name,price,duration,description,note}));
 export const categories:Category[]=[

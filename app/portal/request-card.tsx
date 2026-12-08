@@ -82,7 +82,7 @@ export default function RequestCard({r,templates,business,onStatus,onBooked,revi
     {r.status==='confirmed'&&review&&<div className="req-review"><span>After their visit, ask for a Google review:</span><div className="req-send">{review.whatsapp&&<a className="send-wa" href={review.whatsapp} target="_blank" rel="noopener">WhatsApp</a>}<a className="send-sms" href={review.sms}>Text</a>{review.email&&<a className="send-email" href={review.email}>Email</a>}</div></div>}
     <div className="req-actions">
       {r.status!=='confirmed'&&<button className="img-btn ghost" onClick={()=>onStatus(r.id,'confirmed')}>Confirmed elsewhere</button>}
-      {r.status!=='offered'&&<button className="img-btn ghost" onClick={()=>onStatus(r.id,'offered')}>Replied, waiting</button>}
+      {r.status!=='offered'&&!(r.status==='confirmed'&&r.appointment_at)&&<button className="img-btn ghost" onClick={()=>onStatus(r.id,'offered')}>Replied, waiting</button>}
       {r.status!=='declined'&&<button className="img-btn ghost" onClick={()=>onStatus(r.id,'declined')}>Could not fit in</button>}
       {r.status!=='new'&&<button className="img-btn ghost" onClick={()=>onStatus(r.id,'new')}>Move back</button>}
     </div>
