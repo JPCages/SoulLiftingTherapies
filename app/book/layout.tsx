@@ -1,9 +1,15 @@
 import type {Metadata} from 'next';
+import {readSiteContent} from '@/lib/db';
+import {publicContent} from '@/lib/site-content';
+import {bookSeo,toMetadata} from '@/lib/page-seo';
 
-export const metadata:Metadata={
-  title:'Request an appointment',
-  description:'Tell Emma which treatment you would like and when suits you. She checks her diary and comes back to confirm.',
-  alternates:{canonical:'/book'},
-};
+// Title and description from the Desk (Business & branding → Search & sharing),
+// or wording that matches how customers book.
+export const dynamic='force-dynamic';
+
+export async function generateMetadata():Promise<Metadata>{
+  const c=publicContent(await readSiteContent());
+  return toMetadata(c,bookSeo(c),'/book',{image:c.bookingHeroImage});
+}
 
 export default function Layout({children}:{children:React.ReactNode}){return children;}
