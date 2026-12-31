@@ -1,4 +1,5 @@
 import type {SiteContent} from './site-content';
+import {hoursFor} from './hours';
 
 // Emma's launch to-do list. Answers that ARE site content (opening hours, card
 // photos) are saved straight into the site; everything else (privacy answers,
@@ -66,11 +67,13 @@ export function checklistStatus(c:SiteContent,a:ChecklistAnswers,x:{freshaLinked
   const cats=c.categories.filter(x=>x.services.length);
   const noCard=cats.filter(x=>!(x.cardImage||x.image)).map(x=>x.name);
   const noPhoto=cats.flatMap(x=>x.services.filter(s=>!s.image&&!s.hidden).map(s=>s.name));
-  const hoursMissing=[!(c.horncastleHours||'').trim()&&'Horncastle',!(c.woodhallHours||'').trim()&&'Woodhall Spa'].filter(Boolean) as string[];
+  // Day by day for each salon with an address: that is the form Google reads.
+  const hoursMissing=([['Horncastle',c.horncastle],['Woodhall Spa',c.woodhall]] as const).filter(([n,addr])=>(addr||'').trim()&&!hoursFor(c,n).length).map(([n])=>n);
   const privacyLeft=PRIVACY_QUESTIONS.filter(q=>!a.privacy[q.id]).length;
   const signLeft=SIGN_OFFS.filter(o=>!a.signOffs[o.id]).length;
   return [
-    {id:'hours',title:'Opening hours',done:hoursMissing.length===0,detail:hoursMissing.length?`Still needed for ${hoursMissing.join(' and ')}.`:'Both locations done.'},
+    {id:'hours',title:'Opening hours',done:hoursMissing.length===0,detail:hoursMissing.length?`Day-by-day hours still needed for ${hoursMissing.join(' and ')}.`:'Both locations done.'},
+    {id:'towns',title:'Town pages',done:c.townPagesLive===true,detail:c.townPagesLive?'Published.':'Read the Horncastle and Woodhall Spa pages, then publish them.'},
     {id:'cards',title:'Homepage photo for each treatment type',done:noCard.length===0,detail:noCard.length?`No photo yet for ${noCard.join(', ')}.`:'Every treatment type has a photo.'},
     {id:'photos',title:'Photos for individual treatments',done:noPhoto.length===0,detail:noPhoto.length?`${noPhoto.length} without their own photo: ${noPhoto.slice(0,6).join(', ')}${noPhoto.length>6?'…':''}.`:'Every treatment has a photo.'},
     {id:'privacy',title:'Five questions for your privacy policy',done:privacyLeft===0,detail:privacyLeft?`${privacyLeft} of 5 still to answer.`:'All answered — JP will draft the policy.'},

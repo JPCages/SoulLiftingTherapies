@@ -106,6 +106,17 @@ export type SiteContent = {
   // Search and sharing. Blank falls back to the coded wording below.
   seoTitle?: string;        // the homepage title in Google results and browser tabs
   seoDescription?: string;  // the line of text under it in Google results
+  // The same for the other public pages. Blank falls back to wording built from the content.
+  pageSeo?: Partial<Record<SeoPage, { title?: string; description?: string }>>;
+  // What each photo shows, for Google and screen readers, keyed by the photo's address
+  // (without framing). See lib/images.ts. Blank -> each place describes it from its context.
+  imageAlt?: Record<string, string>;
+  // Opening hours per salon, day by day (day 0 = Sunday, times "09:30").
+  // Used for the hours shown on the site and the business details given to Google.
+  // Empty -> the free-text hours above are shown and no hours are given to Google.
+  openingHours?: OpeningHours[];
+  // A page for each town (/horncastle, /woodhall-spa). Off until Emma publishes them.
+  townPagesLive?: boolean; townIntroHorncastle?: string; townIntroWoodhall?: string;
 
   // Homepage layout as edited in the visual editor. Absent on a document saved
   // before the editor existed: the homepage then derives it from the fields
@@ -115,6 +126,8 @@ export type SiteContent = {
 
 // Structural shape of a Puck document. Kept local so the content model does not
 // drag the editor bundle into every page that imports it.
+export type SeoPage = 'services' | 'book' | 'vouchers' | 'horncastle' | 'woodhall';
+export type OpeningHours = { day: number; location: string; open: string; close: string };
 export type Review = { name: string; text: string; rating?: number; source?: string };
 
 export type PuckDocument = {
