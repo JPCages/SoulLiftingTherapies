@@ -21,5 +21,8 @@ describe('undo list summaries',()=>{
   it('files unknown fields under other wording',()=>{
     expect(areaFor('somethingNew')).toBe('Other wording');
     expect(areaFor('bookingRequestHeading')).toBe('Booking page');
+    expect(areaFor('pageSeo')).toBe('Search & sharing');
+    expect(areaFor('imageAlt')).toBe('Photo descriptions');
+    expect(areaFor('openingHours')).toBe('Opening hours');
   });
 });
