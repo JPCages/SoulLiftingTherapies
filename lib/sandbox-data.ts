@@ -2,7 +2,9 @@ export type Service={name:string;price:string;duration:string;description?:strin
   // Phone framing (unset -> same as laptop).
   imagePosM?:number;imageXM?:number;imageZoomM?:number;
   // Hidden treatments stay in the portal but are left off every public page.
-  hidden?:boolean}; export type Category={name:string;short:string;services:Service[];image?:string;imagePos?:number;imageX?:number;imageZoom?:number;imagePosM?:number;imageXM?:number;imageZoomM?:number;banner?:string;bannerPos?:number;
+  hidden?:boolean;
+  // How this treatment's own page shows in Google. Blank -> built from its name, price and description.
+  seoTitle?:string;seoDescription?:string}; export type Category={name:string;short:string;services:Service[];image?:string;imagePos?:number;imageX?:number;imageZoom?:number;imagePosM?:number;imageXM?:number;imageZoomM?:number;banner?:string;bannerPos?:number;
   // Portrait photo for this category's card on the homepage. Banners are wide header
   // graphics and crop badly in a tall card, so they are never used there.
   cardImage?:string;cardImagePos?:number;
@@ -14,7 +16,9 @@ export type Service={name:string;price:string;duration:string;description?:strin
   bannerTextHidden?:boolean;
   // Finer control: hide just the name, or just the description, on the banner.
   bannerHideName?:boolean;bannerHideShort?:boolean;
-  cardImagePosM?:number;cardImageXM?:number;cardImageZoomM?:number};
+  cardImagePosM?:number;cardImageXM?:number;cardImageZoomM?:number;
+  // How this category's page shows in Google. Blank -> built from its name and description.
+  seoTitle?:string;seoDescription?:string};
 const make=(list:string[][])=>list.map(([name,price,duration,description,note])=>({name,price,duration,description,note}));
 export const categories:Category[]=[
  {name:'Massage',short:'Unwind, restore and reset.',services:make([['Aromatherapy full body massage','£50','1 hour'],['Aromatherapy back massage','£40','30 minutes'],['Deep tissue full body massage','£50','1 hour'],['Deep tissue back massage','£40','30 minutes'],['90 minute deluxe full body massage','£70','1 hour 30 minutes'],['Back scrub & hot oil massage','£42','40 minutes'],['Scalp massage','£20','20 minutes'],['Hand & arm massage','£30','25 minutes'],['Reiki','£50','1 hour']])},

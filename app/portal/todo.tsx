@@ -10,7 +10,7 @@ function Badge({ok}:{ok:boolean}){
 // Emma's launch to-do list. Things that are part of the website (opening hours,
 // card photos) are filled in where they live, so the answer IS the change.
 // Things JP needs (privacy answers, sign-offs) are saved privately for him.
-export default function TodoList({content,onSavePatch,go}:{
+export default function TodoList({content,go}:{
   content:SiteContent;
   onSavePatch:(patch:Partial<SiteContent>)=>Promise<boolean>;
   go:(section:string,anchor?:string)=>void;
@@ -19,7 +19,6 @@ export default function TodoList({content,onSavePatch,go}:{
   const [loaded,setLoaded]=useState(false);
   const [msg,setMsg]=useState('');
   const [busy,setBusy]=useState(false);
-  const [hours,setHours]=useState({h:content.horncastleHours??'',w:content.woodhallHours??''});
 
   useEffect(()=>{
     fetch('/api/admin/checklist').then(r=>r.ok?r.json():null).then(d=>{if(d?.answers)setAnswers(d.answers)}).catch(()=>{}).finally(()=>setLoaded(true));
@@ -27,7 +26,7 @@ export default function TodoList({content,onSavePatch,go}:{
 
   const [freshaLinked,setFreshaLinked]=useState(false);
   useEffect(()=>{fetch('/api/admin/fresha').then(r=>r.ok?r.json():null).then(d=>setFreshaLinked(!!d?.linked)).catch(()=>{})},[]);
-  const items=checklistStatus({...content,horncastleHours:hours.h,woodhallHours:hours.w},answers,{freshaLinked});
+  const items=checklistStatus(content,answers,{freshaLinked});
   const done=items.filter(i=>i.done).length;
   const byId=Object.fromEntries(items.map(i=>[i.id,i]));
 
@@ -38,11 +37,6 @@ export default function TodoList({content,onSavePatch,go}:{
     setBusy(false);
     if(!r.ok){setMsg(d.error||'Could not save — please sign in again');return}
     setAnswers(d.answers);setMsg('Saved. JP can see your answers.');
-  }
-  async function saveHours(){
-    setBusy(true);setMsg('Saving…');
-    const ok=await onSavePatch({horncastleHours:hours.h.trim(),woodhallHours:hours.w.trim()});
-    setBusy(false);setMsg(ok?'Opening hours saved — they now show on the homepage.':'Could not save — please sign in again');
   }
 
   const cats=content.categories.filter(c=>c.services.length);
@@ -57,13 +51,10 @@ export default function TodoList({content,onSavePatch,go}:{
 
     <section className="admin-card todo-item">
       <header><h2>1. Opening hours</h2><Badge ok={byId.hours.done}/></header>
-      <p className="hint">Shown under each address on the homepage. Write them how you would say them, e.g. “Tuesday and Thursday, 9am–5pm”.</p>
-      <div className="admin-fields">
-        <label className="wide">Horncastle<input value={hours.h} onChange={e=>setHours(v=>({...v,h:e.target.value}))}/></label>
-        <label className="wide">Woodhall Spa<input value={hours.w} onChange={e=>setHours(v=>({...v,w:e.target.value}))}/></label>
-      </div>
-      <div className="todo-actions"><button type="button" disabled={busy} onClick={saveHours}>Save opening hours</button></div>
+      <p className="hint">Add the days and times you are at each salon, one line per day. They show under each address and are given to Google, which shows them in search results and on Maps. {byId.hours.detail}</p>
+      <div className="todo-actions"><button type="button" onClick={()=>go('locations','opening-hours')}>Set opening hours</button></div>
     </section>
+
 
     <section className="admin-card todo-item">
       <header><h2>2. A homepage photo for each treatment type</h2><Badge ok={byId.cards.done}/></header>
@@ -110,5 +101,10 @@ export default function TodoList({content,onSavePatch,go}:{
       <p className="hint">Customers can book free times online. Linking Fresha means a Fresha appointment blocks that time on the website, and website bookings show in Fresha. Two copy-and-paste steps.</p>
       <div className="todo-actions"><button type="button" className="ghost" onClick={()=>go('diary')}>Go to Diary</button></div>
     </section>}
+    <section className="admin-card todo-item">
+      <header><h2>{byId.fresha?7:6}. Town pages</h2><Badge ok={byId.towns.done}/></header>
+      <p className="hint">A page each for Horncastle and Woodhall Spa, for people searching for treatments in those towns. They are ready but not public. Read them, change the opening words if you like, then tick Publish.</p>
+      <div className="todo-actions"><button type="button" onClick={()=>go('locations','town-pages')}>Check the town pages</button></div>
+    </section>
   </div>;
 }

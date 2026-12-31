@@ -4,6 +4,9 @@ import type {SiteContent} from '@/lib/site-content';
 import type {Category} from '@/lib/sandbox-data';
 import Pic from '@/app/pic';
 import {markSrc,isUpload} from '../brand';
+import {altOf,sized} from '../images';
+import {categoryPath,entryPrice} from '../treatments';
+import {shownHours} from '../hours';
 
 // Business details, the treatment catalogue and anything else Emma edits as a
 // record rather than as a block reach the blocks through Puck metadata. They are
@@ -12,19 +15,8 @@ export type SiteMeta = {content:SiteContent};
 type R = {puck:{metadata:Record<string,unknown>}};
 const site = (puck:R['puck']):SiteContent => (puck.metadata as SiteMeta).content;
 
-// Lowest standalone price in a category. Add-ons are skipped: a £10 dermaplaning
-// add-on is not the entry price for facials.
-export function entryPrice(cat:Category):string{
-  const found:number[]=[];
-  for(const s of cat.services){
-    if(/add[- ]on/i.test(s.name))continue;
-    const m=/£\s*([\d.]+)/.exec(s.price||'');
-    if(m)found.push(parseFloat(m[1]));
-  }
-  if(!found.length)return '';
-  const low=Math.min(...found);
-  return `From £${Number.isInteger(low)?low:low.toFixed(2)}`;
-}
+// Lowest standalone price in a category (lib/treatments.ts).
+export {entryPrice};
 
 // The photo on a category's homepage card. Banners are wide header graphics
 // (some are supplier adverts with words on them) and crop badly in a tall card,
@@ -47,7 +39,7 @@ function loyaltyLine(c:SiteContent):string{
 }
 
 function Lotus({size,src}:{size:number;src:string}){
-  return <Image src={src} unoptimized={isUpload(src)} alt="" width={size*2} height={size*2} style={{width:size,height:size,borderRadius:'50%'}}/>;
+  return <Image src={sized(src,160)} unoptimized={isUpload(src)} alt="" width={size*2} height={size*2} style={{width:size,height:size,borderRadius:'50%'}}/>;
 }
 
 export type Blocks={
@@ -105,8 +97,8 @@ export const config:Config<Blocks>={
         const desk=image||mobileImage, phone=mobileImage||image;
         return <section className="lux-hero">
           {desk&&(phone!==desk
-            ? <><span className="only-desk"><Pic className="lux-hero-img" src={desk} alt={`${c.businessName} treatment room`}/></span><span className="only-phone"><Pic className="lux-hero-img" src={phone} alt={`${c.businessName} treatment room`}/></span></>
-            : <Pic className="lux-hero-img" src={desk} alt={`${c.businessName} treatment room`}/>)}
+            ? <><span className="only-desk"><Pic className="lux-hero-img" src={desk} alt={altOf(c,desk,`${c.businessName} treatment room`)}/></span><span className="only-phone"><Pic className="lux-hero-img" src={phone} alt={altOf(c,phone,`${c.businessName} treatment room`)}/></span></>
+            : <Pic className="lux-hero-img" src={desk} alt={altOf(c,desk,`${c.businessName} treatment room`)}/>)}
           <div className="lux-hero-shade" aria-hidden="true"/>
           <div className="lux-hero-body">
             {has(eyebrow)&&<p className="lux-label lux-label-light">{eyebrow}</p>}
@@ -166,9 +158,9 @@ export const config:Config<Blocks>={
               {cats.map(cat=>{
                 const photo=cardPhoto(cat);
                 const price=entryPrice(cat);
-                return <a className="lux-card" href="/services" key={cat.name}>
+                return <a className="lux-card" href={categoryPath(cats,cat)} key={cat.name}>
                   {photo
-                    ? <Pic className="lux-card-img" src={photo.src} frame={{x:photo.x,y:photo.pos,z:photo.zoom,m:photo.m}}/>
+                    ? <Pic className="lux-card-img" src={photo.src} w={400} alt={altOf(c,photo.src,`${cat.name} at ${c.businessName}`)} frame={{x:photo.x,y:photo.pos,z:photo.zoom,m:photo.m}}/>
                     : <span className="lux-card-img lux-card-blank"><Lotus size={84} src={markSrc(c)}/></span>}
                   <span className="lux-card-body">
                     {price&&<span className="lux-label">{price}</span>}
@@ -195,11 +187,12 @@ export const config:Config<Blocks>={
         image:{type:'text',label:'Photo beside it (optional)'},
       },
       defaultProps:{eyebrow:'Booking',heading:'How booking works',intro:'',steps:[],image:''},
-      render:({eyebrow,heading,intro,steps,image})=>{
+      render:({eyebrow,heading,intro,steps,image,puck})=>{
         const live=(steps||[]).filter(s=>has(s.title));
         if(!live.length)return <></>;
+        const c=site(puck);
         return <section className="lux-split lux-split-dark" id="how">
-          {image&&<div className="lux-split-photo"><Pic src={image}/></div>}
+          {image&&<div className="lux-split-photo"><Pic src={image} w={720} alt={altOf(c,image,`Photo from ${c.businessName}`)}/></div>}
           <div className="lux-split-text">
             {has(eyebrow)&&<p className="lux-label lux-label-light">{eyebrow}</p>}
             <h2 className="lux-h2">{heading}</h2>
@@ -258,14 +251,14 @@ export const config:Config<Blocks>={
       render:({eyebrow,heading,intro,image,puck})=>{
         const c=site(puck);
         return <section className="lux-split lux-split-sand lux-split-flip" id="find">
-          {image&&<div className="lux-split-photo"><Pic src={image}/></div>}
+          {image&&<div className="lux-split-photo"><Pic src={image} w={720} alt={altOf(c,image,`Photo from ${c.businessName}`)}/></div>}
           <div className="lux-split-text">
             {has(eyebrow)&&<p className="lux-label">{eyebrow}</p>}
             <h2 className="lux-h2">{heading}</h2>
             {has(intro)&&<p className="lux-sub">{intro}</p>}
             <div className="lux-places">
-              {c.horncastle&&<div className="lux-place"><h3>Horncastle</h3><p>{c.horncastle}</p>{has(c.horncastleHours)&&<p className="lux-hours">{c.horncastleHours}</p>}</div>}
-              {c.woodhall&&<div className="lux-place"><h3>Woodhall Spa</h3><p>{c.woodhall}</p>{has(c.woodhallHours)&&<p className="lux-hours">{c.woodhallHours}</p>}</div>}
+              {c.horncastle&&<div className="lux-place"><h3>{c.townPagesLive?<a href="/horncastle">Horncastle</a>:'Horncastle'}</h3><p>{c.horncastle}</p>{shownHours(c,'Horncastle').map(h=><p className="lux-hours" key={h}>{h}</p>)}</div>}
+              {c.woodhall&&<div className="lux-place"><h3>{c.townPagesLive?<a href="/woodhall-spa">Woodhall Spa</a>:'Woodhall Spa'}</h3><p>{c.woodhall}</p>{shownHours(c,'Woodhall Spa').map(h=><p className="lux-hours" key={h}>{h}</p>)}</div>}
             </div>
             <p className="lux-reach">
               {c.phone&&<span>Call or text <a href={`tel:${c.phone.replace(/\s/g,'')}`}>{c.phone}</a></span>}
@@ -287,9 +280,10 @@ export const config:Config<Blocks>={
       },
       defaultProps:{eyebrow:'',heading:'',intro:'',ctaLabel:'Log in or create an account',image:''},
       render:({eyebrow,heading,intro,ctaLabel,image,puck})=>{
-        const loyal=loyaltyLine(site(puck));
+        const c=site(puck);
+        const loyal=loyaltyLine(c);
         return <section className="lux-band">
-          {image&&<Pic className="lux-band-img" src={image}/>}
+          {image&&<Pic className="lux-band-img" src={image} alt={altOf(c,image,'')}/>}
           <div className="lux-band-shade" aria-hidden="true"/>
           <div className="lux-band-body">
             {has(eyebrow)&&<p className="lux-label lux-label-light">{eyebrow}</p>}

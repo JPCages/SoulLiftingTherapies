@@ -15,6 +15,9 @@ const AREAS:[string,RegExp][]=[
   ['Loyalty rules',/^loyalty/],
   ['Reply messages',/^reply/],
   ['Google profile',/^google/],
+  ['Search & sharing',/^(pageSeo|town)/],
+  ['Photo descriptions',/^imageAlt$/],
+  ['Opening hours',/^openingHours$/],
 ];
 
 export function areaFor(key:string):string{

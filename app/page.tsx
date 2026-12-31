@@ -4,7 +4,8 @@ import {readSiteContent} from '@/lib/db';
 import {publicContent} from '@/lib/site-content';
 import {config,type SiteMeta} from '@/lib/puck/config';
 import {homepageData} from '@/lib/puck/migrate';
-import {DEFAULT_TITLE,DEFAULT_DESCRIPTION} from '@/lib/seo';
+import {DEFAULT_TITLE,DEFAULT_DESCRIPTION,siteUrl} from '@/lib/seo';
+import {businessGraph,jsonLd} from '@/lib/schema';
 import SiteHeader from './site-header';
 import SiteFooter from './site-footer';
 
@@ -30,7 +31,10 @@ export async function generateMetadata():Promise<Metadata>{
 export default async function Home(){
   const content=publicContent(await readSiteContent());
   const meta:SiteMeta={content};
+  const base=siteUrl();
   return <div className="site site-lux">
+    {/* The business, both salons, their hours and the treatment list, for Google. */}
+    {base&&<script type="application/ld+json" dangerouslySetInnerHTML={{__html:jsonLd(businessGraph(base,content))}}/>}
     <SiteHeader content={content} overlay/>
     <Render config={config} data={homepageData(content)} metadata={meta as unknown as Record<string,unknown>}/>
     <SiteFooter content={content}/>
