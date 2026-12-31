@@ -1,7 +1,21 @@
 'use client';
 import Pic from '../pic';
 import {splitFramed,joinFramed,type FrameSet} from '@/lib/frame';
-import {useRef,useState} from 'react';
+import {createContext,useContext,useRef,useState} from 'react';
+
+// Alt text: what a photo shows, in a few words, for Google and for people using
+// screen readers. Kept in the content document by photo address (lib/images.ts),
+// so every photo control in the Desk gets a box for it.
+export const AltContext=createContext<{get:(url:string)=>string;set:(url:string,alt:string)=>void}|null>(null);
+function AltField({image,label}:{image:string;label:string}){
+ const ctx=useContext(AltContext);
+ const url=splitFramed(image).url;
+ if(!ctx||!url)return null;
+ const v=ctx.get(url);
+ return <label className="img-alt">Describe this {label} <small>(for Google and screen readers, e.g. “Emma giving a back massage in the Horncastle room”)</small>
+  <input value={v} maxLength={250} placeholder="What does the photo show?" onChange={e=>ctx.set(url,e.target.value)}/>
+ </label>;
+}
 
 // Compress an image in the browser so uploads stay small and fast.
 export function compress(file:File,maxDim=1400,quality=0.72):Promise<string>{
@@ -54,6 +68,7 @@ export function ImageControl({image,label,busy,onFile,onClear,wide,pos,onPos,x,o
    <input ref={input} type="file" accept="image/*" hidden onChange={e=>{onFile(e.target.files?.[0]);e.target.value=''}}/>
    <button type="button" className="img-btn" disabled={busy} onClick={()=>input.current?.click()}>{busy?'Uploading…':image?`Change ${label}`:`Upload ${label}`}</button>
    {image&&<button type="button" className="img-btn ghost" disabled={busy} onClick={onClear}>Remove</button>}
+   {image&&<AltField image={image} label={label}/>}
    {image&&phone&&<div className="img-device-row">
     <span className="img-device-label">Adjusting for:</span>
     <div className="img-device" role="radiogroup" aria-label={`Adjust the ${label} for`}>
